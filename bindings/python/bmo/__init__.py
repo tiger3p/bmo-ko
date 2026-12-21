@@ -138,6 +138,7 @@ def _load_cdll(lib_path: Optional[Union[str, os.PathLike[str]]] = None) -> ctype
         here = Path(__file__).resolve().parent
         for name in _default_lib_names():
             candidates.extend([
+                here / "_lib" / name,
                 here / name,
                 here.parent.parent.parent / "lib" / name,
                 Path.cwd() / "lib" / name,
@@ -148,6 +149,8 @@ def _load_cdll(lib_path: Optional[Union[str, os.PathLike[str]]] = None) -> ctype
     for cand in candidates:
         if cand.exists():
             try:
+                if os.name == "nt" and hasattr(os, "add_dll_directory"):
+                    os.add_dll_directory(str(cand.parent))
                 lib = ctypes.CDLL(str(cand))
                 _bind_signatures(lib)
                 return lib
@@ -164,6 +167,29 @@ def _load_cdll(lib_path: Optional[Union[str, os.PathLike[str]]] = None) -> ctype
 
     raise FileNotFoundError(
         f"Could not locate libbmo shared library (set lib_path=... or BMO_LIB_PATH). Last error: {last_err}"
+    )
+
+
+def _resolve_model_dir(model_dir: Optional[Union[str, os.PathLike[str]]]) -> Path:
+    if model_dir is not None:
+        return Path(model_dir)
+    env_dir = os.environ.get("BMO_MODEL_DIR")
+    if env_dir:
+        return Path(env_dir)
+    try:
+        import bmo_models  # type: ignore[import-not-found]
+
+        bundled = Path(bmo_models.model_dir())
+        if (bundled / "bmo_lex.bin").exists() and (bundled / "bmo_model.bin").exists():
+            return bundled
+    except Exception:
+        pass
+    local = Path("models")
+    if (local / "bmo_lex.bin").exists() and (local / "bmo_model.bin").exists():
+        return local
+    raise FileNotFoundError(
+        "Could not locate BMO-ko model files (`bmo_lex.bin`, `bmo_model.bin`). "
+        "Install `bmo-ko-models`, pass `model_dir=...`, or set `BMO_MODEL_DIR`."
     )
 
 
@@ -313,13 +339,13 @@ class Analyzer:
 
     def __init__(
         self,
-        model_dir: Union[str, os.PathLike[str]] = "models",
+        model_dir: Optional[Union[str, os.PathLike[str]]] = None,
         *,
         lib_path: Optional[Union[str, os.PathLike[str]]] = None,
         user_dict: Optional[Union[str, os.PathLike[str], UserDict]] = None,
     ) -> None:
         self._lib = _load_cdll(lib_path)
-        mdir = Path(model_dir)
+        mdir = _resolve_model_dir(model_dir)
         self._lex_buf = _MappedBuffer(mdir / "bmo_lex.bin")
         self._mod_buf = _MappedBuffer(mdir / "bmo_model.bin")
         self._base_handle = ctypes.c_void_p()

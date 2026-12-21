@@ -1,22 +1,24 @@
 # bmo-ko (Python SDK)
 
-Python `ctypes` bindings for the [BMO-ko](https://github.com/tiger3p/bmo-ko) native Korean morphological analyzer (`libbmo`, Apache-2.0). Zero third-party Python dependencies.
+Fast native Korean morphological analyzer ([BMO-ko](https://github.com/tiger3p/bmo-ko)) with prebuilt `libbmo` binaries and bundled lexicon/model (`bmo-ko-models`). Zero third-party Python dependencies.
 
-## Requirements
+## Installation
 
-- Python `>= 3.10`
-- Prebuilt `libbmo` shared library (`libbmo.dylib` / `libbmo.so` / `bmo.dll`) and model files (`bmo_lex.bin`, `bmo_model.bin`) from [BMO-ko Releases](https://github.com/tiger3p/bmo-ko/releases)
+```bash
+pip install bmo-ko
+```
+
+Prebuilt wheels are provided for:
+- macOS Apple Silicon (`arm64`)
+- Linux `x86_64` (`manylinux_2_17_x86_64`) and `aarch64` (`manylinux_2_17_aarch64`)
+- Windows `x86_64` (`win_amd64`)
 
 ## Quick Start
 
 ```python
 from bmo import Analyzer
 
-with Analyzer(
-    model_dir="./models",
-    lib_path="./lib/libbmo.dylib",  # or set BMO_LIB_PATH
-    user_dict="./sample_user_dict.tsv",
-) as az:
+with Analyzer() as az:
     # Standard morphological analysis
     for tok in az.analyze("하늘을 나는 새가 보인다"):
         print(f"{tok.form}/{tok.pos} [{tok.byte_start}:{tok.byte_end}]")
@@ -30,8 +32,16 @@ with Analyzer(
         print(tok.form, tok.pos, tok.typo_corrected)
 ```
 
+Custom user dictionaries and explicit model/library paths are also supported:
+
+```python
+with Analyzer(model_dir="./models", lib_path="./lib/libbmo.dylib", user_dict="./user_dict.tsv") as az:
+    tokens = az.analyze("판교테크노밸린 출근길이 붐빈다")
+```
+
 `Analyzer` is immutable and thread-safe; a single instance can be shared across worker threads with per-thread reusable `Workspace` buffers.
 
-## License
+## License & Corpus Attribution
 
-Apache License 2.0. See `LICENSE`, `NOTICE`, and `THIRD_PARTY.md` in the repository root.
+- Code, SDK, and binaries: Apache License 2.0 (`LICENSE`, `NOTICE`)
+- Corpus attribution: `THIRD_PARTY.md` (includes the National Institute of Korean Language Modu Corpus, project `비모 형태소 분석기`)

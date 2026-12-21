@@ -5,11 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bmo-ko"
 version = "0.1.0"
-description = "Open-source Python SDK for BMO-ko Korean morphological analyzer"
+description = "Fast native Korean morphological analyzer (Python SDK with bundled libbmo)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 authors = [{ name = "T3P (tiger3p)" }]
+dependencies = ["bmo-ko-models==0.1.0"]
 keywords = ["korean", "nlp", "morphological-analyzer", "tokenizer", "search"]
 classifiers = [
     "License :: OSI Approved :: Apache Software License",
@@ -21,6 +22,15 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
 ]
 
+[project.urls]
+Homepage = "https://github.com/tiger3p/bmo-ko"
+Repository = "https://github.com/tiger3p/bmo-ko"
+Documentation = "https://github.com/tiger3p/bmo-ko/blob/main/docs/API.md"
+Issues = "https://github.com/tiger3p/bmo-ko/issues"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["bmo*"]
+
+[tool.setuptools.package-data]
+bmo = ["_lib/*"]

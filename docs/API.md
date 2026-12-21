@@ -96,16 +96,16 @@ UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무�
 
 ---
 
-## 3. Python SDK (`bindings/python/bmo`)
+## 3. Python SDK (`pip install bmo-ko` / `bindings/python/bmo`)
 
-표준 라이브러리(`ctypes`, `mmap`, `threading`)만 사용합니다.
+표준 라이브러리(`ctypes`, `mmap`, `threading`)만 사용하며 Python `>= 3.10`을 지원합니다. `pip install bmo-ko`로 설치하면 플랫폼별 `libbmo` 공유 라이브러리와 사전·모델 패키지(`bmo-ko-models`)가 함께 설치됩니다.
 
-### `Analyzer(model_dir="models", *, lib_path=None, user_dict=None)`
+### `Analyzer(model_dir=None, *, lib_path=None, user_dict=None)`
 
 | 인자 | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
-| `model_dir` | `str \| PathLike` | `"models"` | `bmo_lex.bin`, `bmo_model.bin` 디렉터리 경로 |
-| `lib_path` | `str \| PathLike \| None` | `None` | `libbmo` 공유 라이브러리 경로. 생략 시 환경변수 `BMO_LIB_PATH` 및 표준 경로 탐색 |
+| `model_dir` | `str \| PathLike \| None` | `None` | `bmo_lex.bin`, `bmo_model.bin` 디렉터리 경로. 생략 시 `BMO_MODEL_DIR` → 번들 `bmo-ko-models` → `./models` 순으로 탐색 |
+| `lib_path` | `str \| PathLike \| None` | `None` | `libbmo` 공유 라이브러리 경로. 생략 시 `BMO_LIB_PATH` → 패키지 번들 `bmo/_lib/` → 표준 경로 탐색 |
 | `user_dict` | `str \| PathLike \| UserDict \| None` | `None` | TSV 파일 경로 또는 미리 컴파일한 `UserDict` 객체 |
 
 - `with Analyzer(...) as az:` 컨텍스트 매니저를 지원하며, 종료 시 `az.close()`로 네이티브 핸들과 메모리 매핑을 해제합니다.

@@ -76,18 +76,18 @@ printf '어제 택배 보냇는데 아직도 안왓어용 너어무 늦당\n' | 
 | `--typo <mode>` | `none` | 선택형 오타 복원: `none`(비활성), `basic`, `colloquial`, `full` 또는 콤마 조합 |
 | `--bench <N>` | `0` | 입력 전체를 `N`회 반복 측정해 평균 지연(`avg_us`)과 처리량(`tok_per_sec`) 출력 |
 
-### 2. Python (`bindings/python`)
+### 2. Python (`pip install bmo-ko`)
 
-표준 라이브러리(`ctypes`, `mmap`)만 사용합니다. `Analyzer` 인스턴스 하나는 불변이므로 여러 스레드에서 공유할 수 있으며, 내부적으로 스레드별 `Workspace`를 재사용합니다.
+PyPI 패키지에 플랫폼별 `libbmo` 바이너리와 사전·모델(`bmo-ko-models`)이 포함되어 있어 바로 설치해 사용할 수 있습니다(표준 라이브러리만 사용, Python `>= 3.10`). `Analyzer` 인스턴스 하나는 불변이므로 여러 스레드에서 공유할 수 있으며, 내부적으로 스레드별 `Workspace`를 재사용합니다.
+
+```bash
+pip install bmo-ko
+```
 
 ```python
 from bmo import Analyzer
 
-with Analyzer(
-    model_dir="./models",                   # bmo_lex.bin, bmo_model.bin 경로
-    lib_path="./lib/libbmo.dylib",          # Linux: libbmo.so, Windows: bmo.dll (생략 시 BMO_LIB_PATH 탐색)
-    user_dict="examples/sample_user_dict.tsv",
-) as az:
+with Analyzer() as az:
     for tok in az.analyze("하늘을 나는 새가 보인다"):
         print(f"{tok.form}/{tok.pos} [{tok.byte_start}:{tok.byte_end}]")
 
@@ -99,6 +99,8 @@ with Analyzer(
     for tok in az.analyze("너어무 좋당 안됀다", typo="full"):
         print(tok.form, tok.pos, tok.typo_corrected)
 ```
+
+사용자 사전이나 별도 모델 경로를 지정하려면 `Analyzer(model_dir="./models", user_dict="examples/sample_user_dict.tsv")`처럼 전달합니다.
 
 - 주요 메서드: `analyze(text, decompound="none", typo="none", workspace=None)`, `analyze_batch(texts, decompound="none", typo="none")`, `UserDict(tsv, from_text=False)`
 - `Token` 필드: `form`, `pos`, `byte_start`, `byte_end`, `position_increment`, `position_length`, `exact_offset`, `typo_corrected` ([상세 명세](docs/API.md#3-python-sdk-bindingspythonbmo))
