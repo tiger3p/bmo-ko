@@ -7,7 +7,7 @@
   "homepage": "https://github.com/tiger3p/bmo-ko",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tiger3p/bmo-ko.git"
+    "url": "git+https://github.com/tiger3p/bmo-ko.git"
   },
   "bugs": {
     "url": "https://github.com/tiger3p/bmo-ko/issues"

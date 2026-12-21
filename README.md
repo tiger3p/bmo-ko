@@ -143,9 +143,13 @@ try (BmoAnalyzer az = BmoAnalyzer.open()) {
 
 - 주요 클래스: `BmoAnalyzer`, `BmoToken`, `BmoUserDict`, `DecompoundMode`, `TypoMode`, `BmoException` ([상세 명세](docs/API.md#4-java--kotlin-sdk-maven-central--bindingsjava))
 
-### 4. Node.js / TypeScript (`bindings/node`, N-API)
+### 4. Node.js / TypeScript (`npm install bmo-ko`)
 
 Node.js 18+, Bun, Deno에서 `node-gyp` 컴파일 없이 순수 N-API(v8) 네이티브 애드온과 `mmap` 제로카피로 동작하며, ESM·CJS 듀얼 모듈과 TypeScript 타입 정의를 제공합니다.
+
+```bash
+npm install bmo-ko
+```
 
 ```ts
 import { BmoAnalyzer } from "bmo-ko";
@@ -158,9 +162,13 @@ az.analyze("너어무 좋당 안됀다", { typo: "full" });
 
 - 상세 명세: [`docs/API.md`](docs/API.md#5-nodejs--typescript-sdk-bindingsnode) · 검색 예제: Orama([`examples/ts_orama_example.mjs`](examples/ts_orama_example.mjs)), MiniSearch([`examples/ts_minisearch_example.mjs`](examples/ts_minisearch_example.mjs))
 
-### 5. Rust (`bindings/rust`, `bmo-ko`)
+### 5. Rust (`cargo add bmo-ko`)
 
 `libbmo` C ABI를 안전하게 감싼 제로카피 `mmap` 바인딩입니다. `Analyzer`는 `Send + Sync + Clone`이며 내부 유한 워크스페이스 풀로 비동기(Tokio)·멀티스레드 환경에서 안전하게 공유할 수 있습니다.
+
+```bash
+cargo add bmo-ko
+```
 
 ```rust
 use bmo_ko::{AnalyzeOptions, Analyzer, DecompoundMode, TypoMode};
@@ -274,4 +282,4 @@ UTF-8 TSV 형식(`표층형<TAB>품사[<TAB>가중치[<TAB>불규칙클래스]]`
 └── THIRD_PARTY.md            # 학습 말뭉치(모두의 말뭉치 등) 및 데이터 출처 고지
 ```
 
-본 저장소의 SDK·헤더·예제·공개 평가셋과 Releases로 배포되는 추론 바이너리·사전·모델은 **[Apache License 2.0](LICENSE)** 및 [`NOTICE`](NOTICE)·[`THIRD_PARTY.md`](THIRD_PARTY.md) 조건에 따라 이용할 수 있습니다.
+본 저장소의 SDK·언어 바인딩·헤더·예제·공개 평가셋은 **[Apache License 2.0](LICENSE)** 오픈소스로 공개됩니다. Releases 및 패키지 레지스트리(PyPI, Maven Central, npm)로 배포되는 사전 빌드 추론 바이너리와 사전·모델 역시 **[Apache License 2.0](LICENSE)** 및 [`NOTICE`](NOTICE)·[`THIRD_PARTY.md`](THIRD_PARTY.md) 조건에 따라 상업적 이용과 재배포가 허용됩니다(코어 엔진 소스는 비공개로 유지됩니다).
