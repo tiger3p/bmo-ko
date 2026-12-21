@@ -142,6 +142,7 @@ try (BmoAnalyzer az = BmoAnalyzer.open()) {
 ```
 
 - 주요 클래스: `BmoAnalyzer`, `BmoToken`, `BmoUserDict`, `DecompoundMode`, `TypoMode`, `BmoException` ([상세 명세](docs/API.md#4-java--kotlin-sdk-maven-central--bindingsjava))
+- 검색·RAG 통합 예제: LangChain `BM25Retriever`([`examples/langchain_bm25_example.py`](examples/langchain_bm25_example.py)) · Apache Lucene `Analyzer`/`Tokenizer` 어댑터([`examples/LuceneBmoAnalyzer.java`](examples/LuceneBmoAnalyzer.java)) · 통합 가이드([`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md))
 
 ### 4. C ABI (`include/bmo.h`) 및 Zig (`bindings/zig/bmo_c.zig`)
 
@@ -228,11 +229,12 @@ UTF-8 TSV 형식(`표층형<TAB>품사[<TAB>가중치[<TAB>불규칙클래스]]`
 │   ├── python/               # Python ctypes 바인딩 (PyPI: bmo-ko)
 │   ├── java/                 # Java 11+ / Kotlin JNI 바인딩 (Maven Central)
 │   └── zig/                  # Zig C ABI 래퍼
-├── examples/                 # C · Python · 사용자 사전 예제
+├── examples/                 # C · Python · LangChain BM25 · Apache Lucene · 사용자 사전 예제
 ├── benchmarks/               # 공개 평가셋 5종(3,700문장) 및 채점기
 ├── docs/
 │   ├── API.md                # CLI · Python · Java · C ABI · Zig 상세 레퍼런스
-│   └── BENCHMARKS.md         # 14종 분석기 상세 벤치마크 보고서
+│   ├── BENCHMARKS.md         # 14종 분석기 상세 벤치마크 보고서
+│   └── INTEGRATIONS.md       # LangChain BM25 · Apache Lucene 통합 가이드
 ├── LICENSE                   # Apache License 2.0
 ├── NOTICE                    # 저작권 및 말뭉치 활용 고지
 └── THIRD_PARTY.md            # 학습 말뭉치(모두의 말뭉치 등) 및 데이터 출처 고지
