@@ -1,0 +1,12 @@
+# Custom user dictionary example (UTF-8 TSV)
+# Format: surface<TAB>POS[<TAB>weight[<TAB>irregular_class]]
+
+# 1. Domain proper nouns (supports ㄴ/ㄹ coda contractions such as '판교테크노밸린')
+판교테크노밸리	NNP	2.0
+
+# 2. Pre-analyzed multi-morpheme forced segmentation
+서울역광장	서울역/NNP 광장/NNG	2.5
+
+# 3. Predicate stems & irregular classes (B_IRR, D_IRR, S_IRR, H_IRR, RU_IRR, REO_IRR, L_DROP)
+고프	VA	1.5
+눕	VV	1.5	B_IRR

@@ -1,0 +1,197 @@
+# API 및 CLI 레퍼런스 (`BMO-ko`)
+
+## 1. CLI (`bmo`)
+
+표준 입력(`stdin`) 또는 파일을 UTF-8 줄 단위로 스트리밍 분석합니다.
+
+```bash
+bmo [options] [input-file]
+```
+
+### 옵션 목록
+
+| 옵션 | 기본값 | 설명 |
+| :--- | :--- | :--- |
+| `--model-dir <dir>` | `build/bmo_bins` | `bmo_lex.bin`과 `bmo_model.bin`이 위치한 디렉터리 경로 |
+| `--user-dict <path>` | *(없음)* | UTF-8 TSV 형식의 런타임 사용자 사전 파일 경로 |
+| `-i`, `--input <path>` | `stdin` | 입력 텍스트 파일 경로(위치 인자로도 지정 가능) |
+| `-o`, `--output <path>` | `stdout` | 분석 결과를 기록할 출력 파일 경로 |
+| `--format <fmt>` | `pos` | 출력 형식 지정 (`pos`, `morphs`, `tsv`, `json`) |
+| `--decompound <mode>` | `none` | 복합명사 분해 모드 (`none`, `mixed`, `discard`) |
+| `--typo <mode>` | `none` | 선택형 런타임 오타 복원 (`none`, `basic`, `colloquial`, `full` 또는 콤마 조합) |
+| `--bench <N>` | `0` *(비활성)* | 입력 전체를 워밍업 1회 후 `N`회 반복 실행하고 평균 지연(`avg_us`)과 처리량(`tok_per_sec`) 출력 |
+| `-V`, `--version` | — | 버전 출력 후 종료 |
+| `-h`, `--help` | — | 도움말 출력 후 종료 |
+
+### 출력 형식 (`--format`)
+
+| 값 | 형식 | 예시 (`하늘을 나는`) |
+| :--- | :--- | :--- |
+| `pos` | 공백으로 구분된 `형태소/품사` 한 줄 | `하늘/NNG 을/JKO 날/VV 는/ETM` |
+| `morphs` | 품사 없이 형태소 표면만 공백 구분 한 줄 | `하늘 을 날 는` |
+| `tsv` | 토큰당 1줄(`형태소\t품사\tbyte_start\tbyte_end`), 문장 끝 `EOS` | `하늘\tNNG\t0\t6` … `EOS` |
+| `json` | 문장당 1줄 JSON 배열 (`form`, `pos`, `start`, `end`) | `[{"form":"하늘","pos":"NNG","start":0,"end":6}, ...]` |
+
+### 복합명사 분해 모드 (`--decompound`)
+
+| 값 | 동작 | 예시 (`국민건강보험공단`) |
+| :--- | :--- | :--- |
+| `none` | 사전에 등재된 복합명사를 그대로 유지 | `국민건강보험공단/NNP` |
+| `mixed` | 원본 복합명사와 분해된 구성 명사를 함께 출력 (검색 색인 권장) | `국민건강보험공단/NNP 국민/NNG 건강/NNG 보험/NNG 공단/NNG` |
+| `discard` | 원본 복합명사를 제외하고 구성 명사만 출력 | `국민/NNG 건강/NNG 보험/NNG 공단/NNG` |
+
+### 런타임 오타 복원 모드 (`--typo`)
+
+기본값(`none`)에서는 비활성화되어 속도·정확도 오버헤드가 0%입니다. 댓글·채팅 등 비정형 구어 텍스트를 처리할 때만 선택적으로 활성화할 수 있습니다.
+
+| 값 | 활성화 플래그 | 설명 |
+| :--- | :--- | :--- |
+| `none` | `0` *(기본)* | 오타 복원 비활성화 |
+| `basic` | `basic` | 일반 자모·받침·모음 오타 (`죽겟다 → 죽겠다`, `괜찬아 → 괜찮아`, `남앗는데 → 남았는데`, `해야대는 → 해야되는` 등) |
+| `colloquial` | `basic`, `colloquial` | `basic` + 어절 말미 구어 종성 `ㅇ`·`여→요` 변형 (`싶당 → 싶다`, `어용 → 어요`, `주세여 → 주세요` 등) |
+| `full` | `basic`, `colloquial`, `continual`, `lengthening` | 위 항목 + 연철(`머것는데 → 먹었는데`, `가튼데 → 같은데`) 및 모음 장음 압축(`지인짜 → 진짜`, `너어무 → 너무`) |
+
+콤마로 개별 플래그 조합도 가능합니다(예: `--typo basic,continual`).
+
+---
+
+## 2. 사용자 사전 규격 (`--user-dict` / `UserDict`)
+
+UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무시합니다. 탭(`\t`)으로 컬럼을 구분하며 두 가지 엔트리 형식을 지원합니다.
+
+### 형식 A: 단일 형태소 등록
+
+```tsv
+표층형	품사	[가중치]	[불규칙클래스]
+```
+
+| 컬럼 | 필수 여부 | 기본값 | 설명 |
+| :--- | :---: | :---: | :--- |
+| `표층형` | 필수 | — | 등록할 형태소 문자열 (최대 128바이트). 체언 등록 시 받침 `ㄴ/ㄹ` 축약(`는/JX`, `를/JKO`) 자동 연동 |
+| `품사` | 필수 | — | 세종 44품사 태그 (`NNG`, `NNP`, `VV`, `VA`, `MAG` 등) |
+| `가중치` | 선택 | `0.0` | 사전 점수 가산치(양수로 줄수록 해당 후보 우선 채택, 통상 `1.0 ~ 3.0` 권장) |
+| `불규칙클래스` | 선택 | `REG` | 용언(`VV`/`VA`) 활용 시 적용할 불규칙 유형 (아래 표 참조) |
+
+#### 지원 불규칙 클래스 (대소문자 구분 없음)
+
+| 코드 | 불규칙 유형 | 예시 어간 |
+| :--- | :--- | :--- |
+| `REG` *(또는 생략)* | 규칙 활용 | `먹`, `고프` |
+| `B_IRR` | ㅂ 불규칙 (`ㅂ → 우/오`) | `눕` (`누워`, `누운`), `돕` |
+| `D_IRR` | ㄷ 불규칙 (`ㄷ → ㄹ`) | `듣` (`들어`), `걷` |
+| `S_IRR` | ㅅ 불규칙 (`ㅅ` 탈락) | `짓` (`지어`), `낫` |
+| `H_IRR` | ㅎ 불규칙 (`ㅎ` 탈락·축약) | `파랗` (`파래`), `하얗` |
+| `RU_IRR` | 르 불규칙 (`르 → ㄹ라/ㄹ러`) | `부르` (`불러`), `흐르` |
+| `REO_IRR` | 러 불규칙 (`어 → 러`) | `이르` (`이르러`), `푸르` |
+| `L_DROP` | ㄹ 탈락 | `살` (`사는`, `삽니다`), `알` |
+
+### 형식 B: 기분석 강제 분할 등록
+
+2번째 컬럼에 공백으로 구분된 `형태소/품사` 시퀀스를 적으면 해당 표층형을 지정된 형태소열로 분할합니다(최대 16개 형태소).
+
+```tsv
+표층형	형태소1/품사1 형태소2/품사2 ...	[가중치]
+서울역광장	서울역/NNP 광장/NNG	2.5
+```
+
+---
+
+## 3. Python SDK (`bindings/python/bmo`)
+
+표준 라이브러리(`ctypes`, `mmap`, `threading`)만 사용합니다.
+
+### `Analyzer(model_dir="models", *, lib_path=None, user_dict=None)`
+
+| 인자 | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `model_dir` | `str \| PathLike` | `"models"` | `bmo_lex.bin`, `bmo_model.bin` 디렉터리 경로 |
+| `lib_path` | `str \| PathLike \| None` | `None` | `libbmo` 공유 라이브러리 경로. 생략 시 환경변수 `BMO_LIB_PATH` 및 표준 경로 탐색 |
+| `user_dict` | `str \| PathLike \| UserDict \| None` | `None` | TSV 파일 경로 또는 미리 컴파일한 `UserDict` 객체 |
+
+- `with Analyzer(...) as az:` 컨텍스트 매니저를 지원하며, 종료 시 `az.close()`로 네이티브 핸들과 메모리 매핑을 해제합니다.
+- 하나의 `Analyzer` 인스턴스는 불변이므로 여러 스레드에서 동시에 `analyze()`를 호출해도 안전합니다(스레드별 `Workspace` 자동 재사용).
+
+### `Analyzer.analyze(text, *, decompound="none", typo="none", workspace=None) -> list[Token]`
+
+| 인자 | 타입 | 기본값 | 설명 |
+| :--- | :--- | :--- | :--- |
+| `text` | `str` | *(필수)* | 분석할 UTF-8 문자열 |
+| `decompound` | `"none" \| "mixed" \| "discard"` | `"none"` | 복합명사 분해 모드 |
+| `typo` | `str \| int` | `"none"` | 런타임 오타 복원 프리셋(`"none"`, `"basic"`, `"colloquial"`, `"full"`), 콤마 조합, 또는 비트마스크 |
+| `workspace` | `Workspace \| None` | `None` | 명시적 재사용 워크스페이스(생략 시 스레드 로컬 워크스페이스 자동 사용) |
+
+- 다건 처리: `az.analyze_batch(texts, decompound="none", typo="none") -> list[list[Token]]`
+
+### `Token` 필드
+
+| 필드 | 타입 | 설명 |
+| :--- | :--- | :--- |
+| `form` | `str` | 형태소 표층형 또는 복원된 원형 |
+| `pos` | `str` | 세종 44품사 태그 (`NNG`, `VV`, `JKO` 등) |
+| `byte_start` | `int` | 원문 UTF-8 바이트 기준 시작 오프셋 (포함) |
+| `byte_end` | `int` | 원문 UTF-8 바이트 기준 끝 오프셋 (미포함) |
+| `position_increment` | `int` | 검색엔진 토큰 그래프의 이전 토큰 대비 위치 증분 (`0`이면 같은 위치에 겹치는 토큰) |
+| `position_length` | `int` | 해당 토큰이 덮는 그래프 위치 길이 (`mixed` 복합명사 원본은 하위 토큰 개수를 덮음) |
+| `exact_offset` | `bool` | 원문 슬라이스 `text_bytes[byte_start:byte_end]`와 `form`이 정확히 일치하면 `True`, 원형 복원/축약 전개된 경우 `False` |
+| `typo_corrected` | `bool` | 런타임 오타 복원(`typo != "none"`)을 거쳐 복원된 토큰이면 `True` (`BMO_TOKEN_FLAG_TYPO_CORRECTED`) |
+
+### `UserDict(tsv, *, from_text=False, lib=None)`
+
+- `from_text=False` (기본): `tsv`를 파일 경로로 읽어 컴파일
+- `from_text=True` 또는 `bytes` 전달: 메모리 문자열/바이트를 직접 컴파일
+
+---
+
+## 4. C ABI (`include/bmo.h`, `BMO_ABI_VERSION = 1`)
+
+### 핸들 소유권 및 스레드 안전성
+
+| 핸들 | 불변성 / 스레드 안전 | 소유권 및 수명 규칙 |
+| :--- | :--- | :--- |
+| `bmo_analyzer_t` | 불변 · 멀티스레드 공유 안전 | 호출자가 넘긴 64바이트 정렬 `lex_ptr`, `model_ptr` 버퍼를 제로카피 대여. 파괴(`bmo_analyzer_destroy`) 전까지 버퍼를 유지해야 함 |
+| `bmo_user_dict_t` | 불변 · 멀티스레드 공유 안전 | `bmo_user_dict_open_tsv` 호출 직후 원본 TSV 버퍼는 해제 가능. 이를 참조하는 `bmo_analyzer_t`가 모두 파괴된 뒤 `bmo_user_dict_destroy` 호출 |
+| `bmo_workspace_t` | 가변 · **스레드별 분리 필수** | 요청/스레드마다 1개 생성해 재사용. `bmo_analyze`가 반환한 `*out_tokens`는 같은 `ws`의 다음 `bmo_analyze` 호출 또는 `bmo_workspace_destroy` 시 무효화 |
+
+### 주요 옵션 (`bmo_options_t`)
+
+`bmo_options_default()`로 초기화한 뒤 필요한 필드만 수정해 `bmo_analyze`에 넘깁니다(`opt == NULL`이면 `BMO_DECOMPOUND_NONE` 기본값 사용).
+
+| 필드 | 타입 | 기본값 | 설명 |
+| :--- | :--- | :---: | :--- |
+| `decompound_mode` | `uint8_t` | `BMO_DECOMPOUND_NONE` (`0`) | `0`: 유지, `1`: `BMO_DECOMPOUND_MIXED`, `2`: `BMO_DECOMPOUND_DISCARD` |
+| `max_depth` | `uint8_t` | `4` | 복합명사 재귀 분해 최대 깊이 |
+| `typo_mode` | `uint8_t` | `BMO_TYPO_NONE` (`0`) | `bmo_typo_flag_t` 비트마스크 (`BASIC=1`, `COLLOQUIAL=2`, `CONTINUAL=4`, `LENGTHENING=8`) |
+| `min_parent_len` | `uint32_t` | `4` | 분해를 시도할 최소 복합명사 음절 길이 (코드포인트 기준) |
+| `max_score_drop` | `float` | `10.0f` | 복합명사 분해 허용 최대 점수 하락폭 |
+| `min_avg_edge_score` | `float` | `-4.5f` | 분해된 하위 명사 간선의 최소 평균 점수 |
+| `min_1char_nng_log_prior` | `float` | `-1.0f` | 1음절 하위 일반명사(`NNG`) 분해 허용 하한 |
+
+### 상태 코드 (`bmo_status_t`)
+
+| 코드 | 값 | 의미 |
+| :--- | :---: | :--- |
+| `BMO_OK` | `0` | 성공 |
+| `BMO_ERR_INVALID_ARG` | `-1` | `NULL` 포인터 또는 잘못된 옵션 값 |
+| `BMO_ERR_OUT_OF_MEMORY` | `-2` | 메모리 할당 실패 |
+| `BMO_ERR_INVALID_MAGIC` | `-3` | 사전/모델 파일 매직 바이트 불일치 |
+| `BMO_ERR_UNSUPPORTED_VERSION` | `-4` | 지원하지 않는 바이너리 포맷 버전 |
+| `BMO_ERR_TRUNCATED_DATA` | `-5` | 손상되거나 잘린 바이너리 버퍼 |
+| `BMO_ERR_UNALIGNED_BUFFER` | `-6` | `lex_ptr` 또는 `model_ptr`가 64바이트 정렬되지 않음 |
+| `BMO_ERR_INVALID_FORMAT` | `-7` | 바이너리 내부 구조 검증 실패 |
+| `BMO_ERR_INVALID_USER_DICT` | `-8` | 사용자 사전 TSV 구문·품사·불규칙 클래스 오류 |
+| `BMO_ERR_INPUT_TOO_LARGE` | `-9` | 단일 호출 입력 길이 한도 초과 |
+| `BMO_ERR_INTERNAL` | `-10` | 내부 처리 오류 |
+
+---
+
+## 5. Zig C ABI 래퍼 (`bindings/zig/bmo_c.zig`)
+
+`-lbmo`와 `include/` 경로를 링크해 사용하며, C 상태 코드를 Zig 에러셋(`bmo_c.Error`)으로 변환합니다.
+
+- `Analyzer.initFromBytes(lex_bytes: []align(64) const u8, model_bytes: []align(64) const u8) Error!Analyzer`
+- `Analyzer.withUserDict(ud: ?*const UserDict) Error!Analyzer`
+- `Analyzer.analyze(ws: *Workspace, text: []const u8, mode: DecompoundMode) Error![]const RawToken`
+- `Analyzer.analyzeWithTypo(ws: *Workspace, text: []const u8, mode: DecompoundMode, typo_mode: u8) Error![]const RawToken` (`TypoFlag.none` / `basic` / `preset_colloquial` / `preset_full`)
+- `RawToken.isTypoCorrected() bool` (`token_flag_typo_corrected`)
+- `UserDict.initFromTsv(tsv: []const u8) Error!UserDict`
+- `Workspace.init() Error!Workspace`

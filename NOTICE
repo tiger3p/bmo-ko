@@ -1,0 +1,13 @@
+BMO-ko
+Copyright 2026 T3P (tiger3p)
+
+This product includes software, prebuilt binaries, and model artifacts
+developed by T3P (tiger3p).
+
+The lexicon and model files distributed with BMO-ko were trained using
+the National Institute of Korean Language (NIKL) Modu Corpus
+(국립국어원 모두의 말뭉치, project name: 비모 형태소 분석기) under the
+applicable NIKL corpus usage agreement, together with self-authored
+corpora and permissively licensed public Korean text datasets.
+
+See THIRD_PARTY.md for the complete list of data sources and licenses.

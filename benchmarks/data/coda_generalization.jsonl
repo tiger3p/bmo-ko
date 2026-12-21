@@ -1,0 +1,120 @@
+{"track": "neg_compound", "text": "2층 서브대기실 진짜 좁다", "target_surface": "서브대기실", "expected_split": false, "expected_forms": ["서브", "대기실"]}
+{"track": "neg_compound", "text": "신부화장실 너무 깔끔하다", "target_surface": "신부화장실", "expected_split": false, "expected_forms": ["신부", "화장실"]}
+{"track": "neg_compound", "text": "채플홀 너무 예쁘다", "target_surface": "채플홀", "expected_split": false, "expected_forms": ["채플홀"]}
+{"track": "neg_compound", "text": "예식홀 정말 넓다", "target_surface": "예식홀", "expected_split": false, "expected_forms": ["예식홀"]}
+{"track": "neg_compound", "text": "메인웨딩홀 천장이 높다", "target_surface": "메인웨딩홀", "expected_split": false, "expected_forms": ["메인", "웨딩홀"]}
+{"track": "neg_compound", "text": "그랜드홀 조명이 화려하다", "target_surface": "그랜드홀", "expected_split": false, "expected_forms": ["그랜드홀"]}
+{"track": "neg_compound", "text": "무료주차권 정말 유용하다", "target_surface": "무료주차권", "expected_split": false, "expected_forms": ["무료", "주차권"]}
+{"track": "neg_compound", "text": "비대면진료실 대기 시간이 짧다", "target_surface": "비대면진료실", "expected_split": false, "expected_forms": ["비대면", "진료실"]}
+{"track": "neg_compound", "text": "심야열람실 조용해서 좋다", "target_surface": "심야열람실", "expected_split": false, "expected_forms": ["심야", "열람실"]}
+{"track": "neg_compound", "text": "개인상담관 시설이 쾌적하다", "target_surface": "개인상담관", "expected_split": false, "expected_forms": ["개인", "상담관"]}
+{"track": "neg_compound", "text": "스마트도서관 책이 많다", "target_surface": "스마트도서관", "expected_split": false, "expected_forms": ["스마트", "도서관"]}
+{"track": "neg_compound", "text": "주말특가전 사람이 많다", "target_surface": "주말특가전", "expected_split": false, "expected_forms": ["주말", "특가전"]}
+{"track": "neg_compound", "text": "야외포토존 배경이 예쁘다", "target_surface": "야외포토존", "expected_split": false, "expected_forms": ["야외", "포토존"]}
+{"track": "neg_compound", "text": "신부전용홀 분위기가 차분하다", "target_surface": "신부전용홀", "expected_split": false, "expected_forms": ["신부", "전용", "홀"]}
+{"track": "neg_compound", "text": "어린이열람실 바닥이 따뜻하다", "target_surface": "어린이열람실", "expected_split": false, "expected_forms": ["어린이", "열람실"]}
+{"track": "neg_compound", "text": "프리미엄상영관 좌석이 편하다", "target_surface": "프리미엄상영관", "expected_split": false, "expected_forms": ["프리미엄", "상영관"]}
+{"track": "neg_compound", "text": "지하주차권 시간이 넉넉하다", "target_surface": "지하주차권", "expected_split": false, "expected_forms": ["지하", "주차권"]}
+{"track": "neg_compound", "text": "강남출근길 차가 너무 막힌다", "target_surface": "강남출근길", "expected_split": false, "expected_forms": ["강남", "출근길"]}
+{"track": "neg_compound", "text": "해외직구물 배송이 느리다", "target_surface": "해외직구물", "expected_split": false, "expected_forms": ["해외", "직구물"]}
+{"track": "neg_compound", "text": "한정기념판 표지가 고급스럽다", "target_surface": "한정기념판", "expected_split": false, "expected_forms": ["한정", "기념판"]}
+{"track": "neg_compound", "text": "공항리무진선 배차가 잦다", "target_surface": "공항리무진선", "expected_split": false, "expected_forms": ["공항", "리무진", "선"]}
+{"track": "neg_compound", "text": "청년자문단 의견이 좋다", "target_surface": "청년자문단", "expected_split": false, "expected_forms": ["청년", "자문단"]}
+{"track": "neg_compound", "text": "로비대기실 모두 다 좁음", "target_surface": "로비대기실", "expected_split": false, "expected_forms": ["로비", "대기실"]}
+{"track": "neg_compound", "text": "옥상정원홀 야경이 멋지다", "target_surface": "옥상정원홀", "expected_split": false, "expected_forms": ["옥상", "정원", "홀"]}
+{"track": "neg_compound", "text": "야간진료실 불이 켜져 있다", "target_surface": "야간진료실", "expected_split": false, "expected_forms": ["야간", "진료실"]}
+{"track": "neg_trans_ellipsis", "text": "어제 채플홀 봤어", "target_surface": "채플홀", "expected_split": false, "expected_forms": ["채플홀"]}
+{"track": "neg_trans_ellipsis", "text": "직접 서브대기실 확인했어", "target_surface": "서브대기실", "expected_split": false, "expected_forms": ["서브", "대기실"]}
+{"track": "neg_trans_ellipsis", "text": "입구에서 무료주차권 받았어", "target_surface": "무료주차권", "expected_split": false, "expected_forms": ["무료", "주차권"]}
+{"track": "neg_trans_ellipsis", "text": "오후에 리허설 마쳤어", "target_surface": "리허설", "expected_split": false, "expected_forms": ["리허설"]}
+{"track": "neg_trans_ellipsis", "text": "이번 달 프로모션 진행해", "target_surface": "프로모션", "expected_split": false, "expected_forms": ["프로모션"]}
+{"track": "neg_trans_ellipsis", "text": "먼저 시그널 보냈어", "target_surface": "시그널", "expected_split": false, "expected_forms": ["시그널"]}
+{"track": "neg_trans_ellipsis", "text": "바람 불어서 파라솔 접었어", "target_surface": "파라솔", "expected_split": false, "expected_forms": ["파라솔"]}
+{"track": "neg_trans_ellipsis", "text": "겨우 터미널 찾았어", "target_surface": "터미널", "expected_split": false, "expected_forms": ["터미널"]}
+{"track": "neg_trans_ellipsis", "text": "더워서 에어컨 켰어", "target_surface": "에어컨", "expected_split": false, "expected_forms": ["에어컨"]}
+{"track": "neg_trans_ellipsis", "text": "도화지에 유니콘 그렸어", "target_surface": "유니콘", "expected_split": false, "expected_forms": ["유니콘"]}
+{"track": "neg_trans_ellipsis", "text": "의자에 쿠션 깔았어", "target_surface": "쿠션", "expected_split": false, "expected_forms": ["쿠션"]}
+{"track": "neg_trans_ellipsis", "text": "세수하고 로션 발랐어", "target_surface": "로션", "expected_split": false, "expected_forms": ["로션"]}
+{"track": "neg_trans_ellipsis", "text": "잔에 와인 따랐어", "target_surface": "와인", "expected_split": false, "expected_forms": ["와인"]}
+{"track": "neg_trans_ellipsis", "text": "모니터에 케이블 연결했어", "target_surface": "케이블", "expected_split": false, "expected_forms": ["케이블"]}
+{"track": "neg_trans_ellipsis", "text": "처음부터 매뉴얼 읽었어", "target_surface": "매뉴얼", "expected_split": false, "expected_forms": ["매뉴얼"]}
+{"track": "neg_trans_ellipsis", "text": "주말에 페스티벌 즐겼어", "target_surface": "페스티벌", "expected_split": false, "expected_forms": ["페스티벌"]}
+{"track": "neg_trans_ellipsis", "text": "내년에 컨벤션 열었어", "target_surface": "컨벤션", "expected_split": false, "expected_forms": ["컨벤션"]}
+{"track": "neg_trans_ellipsis", "text": "호텔에서 리셉션 준비했어", "target_surface": "리셉션", "expected_split": false, "expected_forms": ["리셉션"]}
+{"track": "neg_trans_ellipsis", "text": "투어하면서 예식홀 둘러봤어", "target_surface": "예식홀", "expected_split": false, "expected_forms": ["예식홀"]}
+{"track": "neg_trans_ellipsis", "text": "물과 함께 캡슐 삼켰어", "target_surface": "캡슐", "expected_split": false, "expected_forms": ["캡슐"]}
+{"track": "neg_loanword", "text": "가을 페스티벌 규모가 크다", "target_surface": "페스티벌", "expected_split": false, "expected_forms": ["페스티벌"]}
+{"track": "neg_loanword", "text": "신규 프로모션 혜택이 좋다", "target_surface": "프로모션", "expected_split": false, "expected_forms": ["프로모션"]}
+{"track": "neg_loanword", "text": "국제 컨벤션 참가자가 많다", "target_surface": "컨벤션", "expected_split": false, "expected_forms": ["컨벤션"]}
+{"track": "neg_loanword", "text": "해변 파라솔 색깔이 선명하다", "target_surface": "파라솔", "expected_split": false, "expected_forms": ["파라솔"]}
+{"track": "neg_loanword", "text": "위험 시그널 확실히 보인다", "target_surface": "시그널", "expected_split": false, "expected_forms": ["시그널"]}
+{"track": "neg_loanword", "text": "최종 리허설 완벽하게 끝났다", "target_surface": "리허설", "expected_split": false, "expected_forms": ["리허설"]}
+{"track": "neg_loanword", "text": "봄 캐주얼 코디가 편하다", "target_surface": "캐주얼", "expected_split": false, "expected_forms": ["캐주얼"]}
+{"track": "neg_loanword", "text": "오늘 스페셜 메뉴가 맛있다", "target_surface": "스페셜", "expected_split": false, "expected_forms": ["스페셜"]}
+{"track": "neg_loanword", "text": "역시 오리지널 버전이 최고다", "target_surface": "오리지널", "expected_split": false, "expected_forms": ["오리지널"]}
+{"track": "neg_loanword", "text": "고속 터미널 위치가 가깝다", "target_surface": "터미널", "expected_split": false, "expected_forms": ["터미널"]}
+{"track": "neg_loanword", "text": "현재 포지션 유지가 중요하다", "target_surface": "포지션", "expected_split": false, "expected_forms": ["포지션"]}
+{"track": "neg_loanword", "text": "오늘 컨디션 아주 좋다", "target_surface": "컨디션", "expected_split": false, "expected_forms": ["컨디션"]}
+{"track": "neg_loanword", "text": "보안 솔루션 도입이 시급하다", "target_surface": "솔루션", "expected_split": false, "expected_forms": ["솔루션"]}
+{"track": "neg_loanword", "text": "저녁 리셉션 분위기가 우아하다", "target_surface": "리셉션", "expected_split": false, "expected_forms": ["리셉션"]}
+{"track": "neg_loanword", "text": "호텔 브라이덜 패키지가 비싸다", "target_surface": "브라이덜", "expected_split": false, "expected_forms": ["브라이덜"]}
+{"track": "neg_loanword", "text": "호텔 다이닝홀 음식이 훌륭하다", "target_surface": "다이닝홀", "expected_split": false, "expected_forms": ["다이닝홀"]}
+{"track": "neg_loanword", "text": "우리 시그니처홀 채광이 좋다", "target_surface": "시그니처홀", "expected_split": false, "expected_forms": ["시그니처홀"]}
+{"track": "neg_loanword", "text": "그랜드컨벤션 주차가 편하다", "target_surface": "그랜드컨벤션", "expected_split": false, "expected_forms": ["그랜드컨벤션"]}
+{"track": "neg_loanword", "text": "메종드라벨 드레스가 예쁘다", "target_surface": "메종드라벨", "expected_split": false, "expected_forms": ["메종드라벨"]}
+{"track": "neg_loanword", "text": "아펠가모잠실 밥이 맛있다", "target_surface": "아펠가모잠실", "expected_split": false, "expected_forms": ["아펠가모잠실"]}
+{"track": "neg_loanword", "text": "차량 네비게이션 안내가 정확하다", "target_surface": "네비게이션", "expected_split": false, "expected_forms": ["네비게이션"]}
+{"track": "neg_loanword", "text": "프리미엄에디션 가격이 비싸다", "target_surface": "프리미엄에디션", "expected_split": false, "expected_forms": ["프리미엄", "에디션"]}
+{"track": "neg_loanword", "text": "시크릿가든 꽃이 활짝 피었다", "target_surface": "시크릿가든", "expected_split": false, "expected_forms": ["시크릿가든"]}
+{"track": "neg_loanword", "text": "블루라군 물빛이 투명하다", "target_surface": "블루라군", "expected_split": false, "expected_forms": ["블루라군"]}
+{"track": "neg_loanword", "text": "빈티지스타일 소품이 어울린다", "target_surface": "빈티지스타일", "expected_split": false, "expected_forms": ["빈티지", "스타일"]}
+{"track": "pos_oov_n", "text": "노바코든 정말 빠르다", "target_surface": "노바코든", "expected_split": true, "expected_forms": ["노바코드", "는"]}
+{"track": "pos_oov_n", "text": "벨로시틴 발열이 적다", "target_surface": "벨로시틴", "expected_split": true, "expected_forms": ["벨로시티", "는"]}
+{"track": "pos_oov_n", "text": "솔라리온 배터리가 오래 간다", "target_surface": "솔라리온", "expected_split": true, "expected_forms": ["솔라리오", "는"]}
+{"track": "pos_oov_n", "text": "루멘스카인 화면이 밝다", "target_surface": "루멘스카인", "expected_split": true, "expected_forms": ["루멘스카이", "는"]}
+{"track": "pos_oov_n", "text": "칼리스탄 디자인이 깔끔하다", "target_surface": "칼리스탄", "expected_split": true, "expected_forms": ["칼리스타", "는"]}
+{"track": "pos_oov_n", "text": "제피로슨 무게가 가볍다", "target_surface": "제피로슨", "expected_split": true, "expected_forms": ["제피로스", "는"]}
+{"track": "pos_oov_n", "text": "아르카딘 가격이 합리적이다", "target_surface": "아르카딘", "expected_split": true, "expected_forms": ["아르카디", "는"]}
+{"track": "pos_oov_n", "text": "벨라톤 접근성이 좋다", "target_surface": "벨라톤", "expected_split": true, "expected_forms": ["벨라토", "는"]}
+{"track": "pos_oov_n", "text": "코랄린 색감이 따뜻하다", "target_surface": "코랄린", "expected_split": true, "expected_forms": ["코랄리", "는"]}
+{"track": "pos_oov_n", "text": "아우레안 소음이 거의 없다", "target_surface": "아우레안", "expected_split": true, "expected_forms": ["아우레아", "는"]}
+{"track": "pos_oov_n", "text": "네뷸란 속도가 놀랍다", "target_surface": "네뷸란", "expected_split": true, "expected_forms": ["네뷸라", "는"]}
+{"track": "pos_oov_n", "text": "루미난 인터페이스가 직관적이다", "target_surface": "루미난", "expected_split": true, "expected_forms": ["루미나", "는"]}
+{"track": "pos_oov_n", "text": "베르덴 향기가 은은하다", "target_surface": "베르덴", "expected_split": true, "expected_forms": ["베르데", "는"]}
+{"track": "pos_oov_n", "text": "베라노반 위치가 편리하다", "target_surface": "베라노반", "expected_split": true, "expected_forms": ["베라노바", "는"]}
+{"track": "pos_oov_n", "text": "폴라린 내구성이 뛰어나다", "target_surface": "폴라린", "expected_split": true, "expected_forms": ["폴라리", "는"]}
+{"track": "pos_oov_l", "text": "결국 루미날 선택했다", "target_surface": "루미날", "expected_split": true, "expected_forms": ["루미나", "를"]}
+{"track": "pos_oov_l", "text": "어제 네뷸랄 설치했다", "target_surface": "네뷸랄", "expected_split": true, "expected_forms": ["네뷸라", "를"]}
+{"track": "pos_oov_l", "text": "친구한테 베르델 추천했다", "target_surface": "베르델", "expected_split": true, "expected_forms": ["베르데", "를"]}
+{"track": "pos_oov_l", "text": "온라인으로 아우레알 구매했다", "target_surface": "아우레알", "expected_split": true, "expected_forms": ["아우레아", "를"]}
+{"track": "pos_oov_l", "text": "직접 폴라릴 써봤다", "target_surface": "폴라릴", "expected_split": true, "expected_forms": ["폴라리", "를"]}
+{"track": "pos_oov_l", "text": "주말에 베라노발 방문했다", "target_surface": "베라노발", "expected_split": true, "expected_forms": ["베라노바", "를"]}
+{"track": "pos_oov_l", "text": "방금 칼리스탈 다운로드했다", "target_surface": "칼리스탈", "expected_split": true, "expected_forms": ["칼리스타", "를"]}
+{"track": "pos_oov_l", "text": "미리 코랄릴 예약했다", "target_surface": "코랄릴", "expected_split": true, "expected_forms": ["코랄리", "를"]}
+{"track": "pos_oov_l", "text": "저녁에 벨라톨 주문했다", "target_surface": "벨라톨", "expected_split": true, "expected_forms": ["벨라토", "를"]}
+{"track": "pos_oov_l", "text": "오랫동안 솔라리올 사용했다", "target_surface": "솔라리올", "expected_split": true, "expected_forms": ["솔라리오", "를"]}
+{"track": "pos_lex_nl", "text": "무대에서 노랠 부른다", "target_surface": "노랠", "expected_split": true, "expected_forms": ["노래", "를"]}
+{"track": "pos_lex_nl", "text": "우리 고양인 잠이 많다", "target_surface": "고양인", "expected_split": true, "expected_forms": ["고양이", "는"]}
+{"track": "pos_lex_nl", "text": "새 컴퓨턴 정말 빠르다", "target_surface": "컴퓨턴", "expected_split": true, "expected_forms": ["컴퓨터", "는"]}
+{"track": "pos_lex_nl", "text": "여행 가면서 카메랄 챙겼다", "target_surface": "카메랄", "expected_split": true, "expected_forms": ["카메라", "를"]}
+{"track": "pos_lex_nl", "text": "새 배터린 오래 간다", "target_surface": "배터린", "expected_split": true, "expected_forms": ["배터리", "는"]}
+{"track": "pos_lex_nl", "text": "카페 테라슨 바람이 시원하다", "target_surface": "테라슨", "expected_split": true, "expected_forms": ["테라스", "는"]}
+{"track": "pos_lex_nl", "text": "주말에 갤러릴 둘러봤다", "target_surface": "갤러릴", "expected_split": true, "expected_forms": ["갤러리", "를"]}
+{"track": "pos_lex_nl", "text": "작가가 시나리올 수정했다", "target_surface": "시나리올", "expected_split": true, "expected_forms": ["시나리오", "를"]}
+{"track": "pos_lex_nl", "text": "매일 밤 다이어릴 적는다", "target_surface": "다이어릴", "expected_split": true, "expected_forms": ["다이어리", "를"]}
+{"track": "pos_lex_nl", "text": "와이드 모니턴 작업하기 편하다", "target_surface": "모니턴", "expected_split": true, "expected_forms": ["모니터", "는"]}
+{"track": "boundary", "text": "그라믄 안 된다니까", "target_surface": "그라믄", "expected_split": false, "expected_forms": ["그라믄"]}
+{"track": "boundary", "text": "지금 가믄 딱 맞는다", "target_surface": "가믄", "expected_split": false, "expected_forms": ["가", "믄"]}
+{"track": "boundary", "text": "자세히 보믄 알 수 있다", "target_surface": "보믄", "expected_split": false, "expected_forms": ["보", "믄"]}
+{"track": "boundary", "text": "열심히 하믄 성공한다", "target_surface": "하믄", "expected_split": false, "expected_forms": ["하", "믄"]}
+{"track": "boundary", "text": "천천히 먹으믄 괜찮다", "target_surface": "먹으믄", "expected_split": false, "expected_forms": ["먹", "으믄"]}
+{"track": "boundary", "text": "정말 예쁜 꽃이 피었다", "target_surface": "예쁜", "expected_split": false, "expected_forms": ["예쁘", "ㄴ"]}
+{"track": "boundary", "text": "오늘 먹을 반찬이 없다", "target_surface": "먹을", "expected_split": false, "expected_forms": ["먹", "을"]}
+{"track": "boundary", "text": "집에 가는 길에 만났다", "target_surface": "가는", "expected_split": false, "expected_forms": ["가", "는"]}
+{"track": "boundary", "text": "시원하게 마실 물 좀 줘", "target_surface": "마실", "expected_split": false, "expected_forms": ["마시", "ㄹ"]}
+{"track": "boundary", "text": "아주 작은 상자를 열었다", "target_surface": "작은", "expected_split": false, "expected_forms": ["작", "은"]}
+{"track": "boundary", "text": "맑은 하늘 바라보며 걸었다", "target_surface": "하늘", "expected_split": false, "expected_forms": ["하늘"]}
+{"track": "boundary", "text": "가을 계절 정말 좋아한다", "target_surface": "계절", "expected_split": false, "expected_forms": ["계절"]}
+{"track": "boundary", "text": "상가 건물 위치가 좋다", "target_surface": "건물", "expected_split": false, "expected_forms": ["건물"]}
+{"track": "boundary", "text": "생일 선물 고마워", "target_surface": "선물", "expected_split": false, "expected_forms": ["선물"]}
+{"track": "boundary", "text": "가성비 결혼 준비한다", "target_surface": "결혼", "expected_split": false, "expected_forms": ["결혼"]}
