@@ -3,14 +3,18 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 dist/
+!bindings/node/dist/
 build/
+node_modules/
+target/
 .venv/
 .DS_Store
 
-# Model & native binaries (distributed via GitHub Releases)
+# Model & native binaries (distributed via GitHub Releases / package registries)
 *.bin
 *.dylib
 *.so
 *.dll
+*.node
 *.a
 *.exe
