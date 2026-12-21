@@ -103,11 +103,49 @@ with Analyzer() as az:
 사용자 사전이나 별도 모델 경로를 지정하려면 `Analyzer(model_dir="./models", user_dict="examples/sample_user_dict.tsv")`처럼 전달합니다.
 
 - 주요 메서드: `analyze(text, decompound="none", typo="none", workspace=None)`, `analyze_batch(texts, decompound="none", typo="none")`, `UserDict(tsv, from_text=False)`
-- `Token` 필드: `form`, `pos`, `byte_start`, `byte_end`, `position_increment`, `position_length`, `exact_offset`, `typo_corrected` ([상세 명세](docs/API.md#3-python-sdk-bindingspythonbmo))
+- `Token` 필드: `form`, `pos`, `byte_start`, `byte_end`, `position_increment`, `position_length`, `exact_offset`, `typo_corrected` ([상세 명세](docs/API.md#3-python-sdk-pip-install-bmo-ko--bindingspythonbmo))
 
-### 3. C ABI (`include/bmo.h`) 및 Zig (`bindings/zig/bmo_c.zig`)
+### 3. Java / Kotlin (Maven Central, Java 11+)
 
-64바이트 정렬된(`mmap` 또는 `aligned_alloc(64, ...)`) 사전·모델 버퍼를 제로카피로 넘겨 초기화합니다. `bmo_analyzer_t`와 `bmo_user_dict_t`는 멀티스레드 공유가 가능하며, `bmo_workspace_t`는 스레드별로 분리해 재사용합니다. 전체 실행 예제는 [`examples/c_example.c`](examples/c_example.c), Zig 래퍼는 [`bindings/zig/bmo_c.zig`](bindings/zig/bmo_c.zig), 상태 코드와 `bmo_options_t` 전체 필드는 [`docs/API.md`](docs/API.md#4-c-abi-includebmoh-bmo_abi_version--1)에 정리되어 있습니다.
+Maven Central(`io.github.tiger3p:bmo-ko:0.1.0`)에 4개 플랫폼 JNI 네이티브 라이브러리(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`)와 사전·모델(`io.github.tiger3p:bmo-ko-models:0.1.0`)이 포함되어 있어 의존성 1줄로 바로 사용할 수 있습니다. `BmoAnalyzer` 인스턴스 하나는 불변이므로 여러 스레드에서 공유할 수 있으며, 내부적으로 스레드별 네이티브 워크스페이스를 자동 관리합니다.
+
+```kotlin
+// Gradle (Kotlin DSL)
+dependencies {
+    implementation("io.github.tiger3p:bmo-ko:0.1.0")
+}
+```
+
+```xml
+<!-- Maven -->
+<dependency>
+  <groupId>io.github.tiger3p</groupId>
+  <artifactId>bmo-ko</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+```java
+import io.github.tiger3p.bmo.*;
+
+try (BmoAnalyzer az = BmoAnalyzer.open()) {
+    for (BmoToken tok : az.analyze("하늘을 나는 새가 보인다")) {
+        System.out.printf("%s/%s [%d:%d]%n", tok.form(), tok.pos(), tok.byteStart(), tok.byteEnd());
+    }
+
+    // 복합명사 분해 (NONE | MIXED | DISCARD)
+    az.analyze("국민건강보험공단", DecompoundMode.MIXED);
+
+    // 선택형 오타 복원 (NONE | BASIC | COLLOQUIAL | FULL)
+    az.analyze("너어무 좋당 안됀다", DecompoundMode.NONE, TypoMode.FULL);
+}
+```
+
+- 주요 클래스: `BmoAnalyzer`, `BmoToken`, `BmoUserDict`, `DecompoundMode`, `TypoMode`, `BmoException` ([상세 명세](docs/API.md#4-java--kotlin-sdk-maven-central--bindingsjava))
+
+### 4. C ABI (`include/bmo.h`) 및 Zig (`bindings/zig/bmo_c.zig`)
+
+64바이트 정렬된(`mmap` 또는 `aligned_alloc(64, ...)`) 사전·모델 버퍼를 제로카피로 넘겨 초기화합니다. `bmo_analyzer_t`와 `bmo_user_dict_t`는 멀티스레드 공유가 가능하며, `bmo_workspace_t`는 스레드별로 분리해 재사용합니다. 전체 실행 예제는 [`examples/c_example.c`](examples/c_example.c), Zig 래퍼는 [`bindings/zig/bmo_c.zig`](bindings/zig/bmo_c.zig), 상태 코드와 `bmo_options_t` 전체 필드는 [`docs/API.md`](docs/API.md#5-c-abi-includebmoh-bmo_abi_version--1)에 정리되어 있습니다.
 
 ```c
 #include "bmo.h"
@@ -187,12 +225,13 @@ UTF-8 TSV 형식(`표층형<TAB>품사[<TAB>가중치[<TAB>불규칙클래스]]`
 .
 ├── include/bmo.h             # C ABI 헤더
 ├── bindings/
-│   ├── python/               # Python ctypes 바인딩
+│   ├── python/               # Python ctypes 바인딩 (PyPI: bmo-ko)
+│   ├── java/                 # Java 11+ / Kotlin JNI 바인딩 (Maven Central)
 │   └── zig/                  # Zig C ABI 래퍼
 ├── examples/                 # C · Python · 사용자 사전 예제
 ├── benchmarks/               # 공개 평가셋 5종(3,700문장) 및 채점기
 ├── docs/
-│   ├── API.md                # CLI · Python · C ABI · Zig · 사용자 사전 상세 레퍼런스
+│   ├── API.md                # CLI · Python · Java · C ABI · Zig 상세 레퍼런스
 │   └── BENCHMARKS.md         # 14종 분석기 상세 벤치마크 보고서
 ├── LICENSE                   # Apache License 2.0
 ├── NOTICE                    # 저작권 및 말뭉치 활용 고지

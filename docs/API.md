@@ -142,7 +142,45 @@ UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무�
 
 ---
 
-## 4. C ABI (`include/bmo.h`, `BMO_ABI_VERSION = 1`)
+## 4. Java / Kotlin SDK (Maven Central / `bindings/java`)
+
+Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.0`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.0`을 전이 의존성으로 가져옵니다.
+
+### `BmoAnalyzer`
+
+| 정적 팩토리 / 메서드 | 설명 |
+| :--- | :--- |
+| `BmoAnalyzer.open()` | 클래스패스의 `bmo-ko-models` 리소스를 캐시 디렉터리에 풀어 `mmap`으로 로드 |
+| `BmoAnalyzer.open(BmoUserDict userDict)` | 번들 모델 + 런타임 사용자 사전 로드 |
+| `BmoAnalyzer.open(Path modelDir)` | 명시적 모델 디렉터리(`bmo_lex.bin`, `bmo_model.bin`)에서 로드 |
+| `BmoAnalyzer.open(Path modelDir, BmoUserDict userDict)` | 명시적 모델 디렉터리 + 런타임 사용자 사전 로드 |
+| `analyze(String text)` | 기본 모드(`DecompoundMode.NONE`, `TypoMode.NONE`) 분석 → `List<BmoToken>` |
+| `analyze(String text, DecompoundMode decompound)` | 복합명사 분해 모드 지정 분석 |
+| `analyze(String text, DecompoundMode decompound, TypoMode typo)` | 복합명사 분해 + 오타 복원 프리셋(`NONE`, `BASIC`, `COLLOQUIAL`, `FULL`) 지정 분석 |
+| `analyze(String text, DecompoundMode decompound, int typoMask)` | `TypoMode.FLAG_*` 비트마스크 조합 지정 분석 |
+| `analyzeBatch(List<String> texts, DecompoundMode decompound, TypoMode typo)` | 문자열 리스트 일괄 분석 |
+| `close()` | 네이티브 분석기 핸들 해제 (`AutoCloseable`, `ReentrantReadWriteLock`으로 진행 중 분석과 경합 방지) |
+
+- 하나의 `BmoAnalyzer` 인스턴스는 불변이며 멀티스레드에서 공유할 수 있습니다. 스레드별 네이티브 워크스페이스는 `ThreadLocal`과 `Cleaner`로 자동 관리됩니다.
+
+### `BmoToken` 접근자
+
+| 메서드 | 반환 타입 | 설명 |
+| :--- | :---: | :--- |
+| `form()` | `String` | 형태소 표층형 또는 복원된 원형 |
+| `pos()` | `String` | 세종 44품사 태그 |
+| `byteStart()` / `byteEnd()` | `int` | 원문 UTF-8 바이트 오프셋 (`[byteStart, byteEnd)`) |
+| `positionIncrement()` / `positionLength()` | `int` | 검색 토큰 그래프 위치 증분·길이 |
+| `isExactOffset()` | `boolean` | 원문 UTF-8 바이트 슬라이스와 `form()` 일치 여부 |
+| `isTypoCorrected()` | `boolean` | 런타임 오타 복원을 거친 토큰 여부 |
+
+### `BmoUserDict`
+
+- `BmoUserDict.fromTsvFile(Path tsvPath)` / `BmoUserDict.fromTsvString(String tsvContent)`로 컴파일하며, 이를 참조하는 모든 `BmoAnalyzer`를 닫은 뒤 `close()`를 호출합니다.
+
+---
+
+## 5. C ABI (`include/bmo.h`, `BMO_ABI_VERSION = 1`)
 
 ### 핸들 소유권 및 스레드 안전성
 
@@ -184,7 +222,7 @@ UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무�
 
 ---
 
-## 5. Zig C ABI 래퍼 (`bindings/zig/bmo_c.zig`)
+## 6. Zig C ABI 래퍼 (`bindings/zig/bmo_c.zig`)
 
 `-lbmo`와 `include/` 경로를 링크해 사용하며, C 상태 코드를 Zig 에러셋(`bmo_c.Error`)으로 변환합니다.
 
