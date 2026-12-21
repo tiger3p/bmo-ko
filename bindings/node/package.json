@@ -1,0 +1,62 @@
+{
+  "name": "bmo-ko",
+  "version": "0.1.0",
+  "description": "Fast native Korean morphological analyzer (BMO-ko) for Node.js, Bun, and Deno via N-API",
+  "license": "Apache-2.0",
+  "author": "T3P <206860190+tiger3p@users.noreply.github.com>",
+  "homepage": "https://github.com/tiger3p/bmo-ko",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tiger3p/bmo-ko.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tiger3p/bmo-ko/issues"
+  },
+  "keywords": [
+    "korean",
+    "nlp",
+    "morpheme",
+    "morphological-analyzer",
+    "tokenizer",
+    "pos-tagger",
+    "search",
+    "bm25",
+    "rag",
+    "bmo-ko",
+    "napi"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY.md"
+  ],
+  "dependencies": {
+    "bmo-ko-models": "0.1.0"
+  },
+  "optionalDependencies": {
+    "bmo-ko-darwin-arm64": "0.1.0",
+    "bmo-ko-linux-x64": "0.1.0",
+    "bmo-ko-linux-arm64": "0.1.0",
+    "bmo-ko-win32-x64": "0.1.0"
+  }
+}

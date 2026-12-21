@@ -181,7 +181,43 @@ Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의�
 
 ---
 
-## 5. C ABI (`include/bmo.h`, `BMO_ABI_VERSION = 1`)
+## 5. Node.js / TypeScript SDK (`bindings/node`)
+
+Node.js 18+, Bun, Deno에서 순수 N-API(v8) 네이티브 애드온과 OS `mmap`으로 동작하며, ESM/CJS 듀얼 모듈과 `.d.ts`/`.d.cts` 타입 정의를 제공합니다.
+
+### `BmoAnalyzer`
+
+| 메서드 / 옵션 | 설명 |
+| :--- | :--- |
+| `BmoAnalyzer.open(options?)` | `modelDir`, `userDictPath`, `userDictTsv`, `addonPath` 옵션으로 분석기 초기화 (생략 시 `bmo-ko-models` 및 플랫폼별 N-API 패키지 자동 로드) |
+| `analyze(text, options?)` | `string \| Buffer` 분석 → `BmoToken[]` (`options`: `{ decompound?: "none" \| "mixed" \| "discard", typo?: "none" \| "basic" \| "colloquial" \| "full" \| string \| number }`) |
+| `analyzeBatch(texts, options?)` | 다건 일괄 분석 → `BmoToken[][]` |
+| `close()` / `[Symbol.dispose]()` | 네이티브 워크스페이스·사용자 사전·`mmap` 즉시 해제 (멱등, 닫힌 뒤 `analyze` 호출 시 예외 발생) |
+
+### `BmoToken` 필드
+
+- `form`, `pos`, `byteStart`, `byteEnd`, `positionIncrement`, `positionLength`, `exactOffset`, `typoCorrected`
+
+---
+
+## 6. Rust SDK (`bindings/rust`)
+
+`libbmo` C ABI를 `libloading`으로 동적 로드하고 `memmap2`로 읽기 전용 제로카피 매핑합니다. (`rust-version = "1.75"`, 의존성 2개: `libloading`, `memmap2`)
+
+### 주요 타입 및 메서드
+
+| 타입 / 메서드 | 설명 |
+| :--- | :--- |
+| `Analyzer::open(model_dir)` | `BMO_LIB_PATH` / OS 사용자 캐시(`default_cache_dir()`) / 표준 경로에서 `libbmo`를 로드하고 모델 `mmap` |
+| `Analyzer::open_with_lib_path(model_dir, lib_path)` | 명시적 `libbmo` 경로로 초기화 |
+| `Analyzer::compile_user_dict(tsv)` / `with_user_dict(&dict)` | 런타임 사용자 사전 컴파일 및 파생 분석기 생성 (`Arc` 수명 공유) |
+| `Analyzer::analyze(text)` / `analyze_with_options(text, opt)` | 유한 워크스페이스 풀(`max(8, 4 * cpus)`)을 사용한 스레드/비동기(Tokio) 안전 분석 |
+| `Analyzer::create_workspace()` / `analyze_with_workspace(&mut ws, text, opt)` | 단일 스레드 고성능 루프용 명시적 워크스페이스 재사용 |
+| `default_cache_dir()` | OS 사용자별 격리 캐시 경로(`BMO_CACHE_DIR` → XDG/OS 캐시 경로) 반환 |
+
+---
+
+## 7. C ABI (`include/bmo.h`, `BMO_ABI_VERSION = 1`)
 
 ### 핸들 소유권 및 스레드 안전성
 
@@ -223,7 +259,7 @@ Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의�
 
 ---
 
-## 6. Zig C ABI 래퍼 (`bindings/zig/bmo_c.zig`)
+## 8. Zig C ABI 래퍼 (`bindings/zig/bmo_c.zig`)
 
 `-lbmo`와 `include/` 경로를 링크해 사용하며, C 상태 코드를 Zig 에러셋(`bmo_c.Error`)으로 변환합니다.
 

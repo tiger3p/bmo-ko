@@ -83,3 +83,42 @@ try (BmoAnalyzer bmo = BmoAnalyzer.open();
 2. **복합명사 토큰 그래프 보존**: `PositionIncrementAttribute`와 `PositionLengthAttribute`를 그대로 전달하고, 조사·어미·기호 제거는 Lucene의 `FilteringTokenFilter`를 사용해 `DecompoundMode.MIXED` 상태에서도 `PhraseQuery`가 정상 동작합니다.
 3. **인스턴스 소유권 및 멀티스레드(가상 스레드 포함)**: `BmoAnalyzer` 1개를 Spring 빈 등 싱글턴으로 공유해 `LuceneBmoAnalyzer`에 주입하세요. `BmoAnalyzer` 내부는 유한 오브젝트 풀(`ConcurrentLinkedQueue`)로 네이티브 워크스페이스를 관리하므로 Java 21+ Virtual Threads 환경에서도 안전합니다.
 4. **리눅스 공용 서버 캐시 경로**: 기본 추출 경로는 OS 계정별로 격리되며(`java.io.tmpdir/bmo-ko-<version>-<user>`), `/tmp`가 `noexec`로 마운트된 컨테이너·서버에서는 `-Dbmo.cache.dir=/var/cache/bmo-ko` 또는 `BMO_CACHE_DIR` 환경변수로 변경할 수 있습니다.
+
+---
+
+## 3. Orama · MiniSearch · DB 풀텍스트 전처리 (Node.js / TypeScript)
+
+실행 가능한 전체 예제:
+- Orama BM25/하이브리드 토크나이저: [`examples/ts_orama_example.mjs`](../examples/ts_orama_example.mjs)
+- MiniSearch BM25+ 토크나이저: [`examples/ts_minisearch_example.mjs`](../examples/ts_minisearch_example.mjs)
+
+### PostgreSQL `tsvector` / SQLite FTS5 전처리 스니펫
+
+별도 DB 플러그인을 설치할 수 없는 매니지드 환경(RDS, Supabase, Neon, 로컬 SQLite)에서는 BMO-ko로 형태소 토큰 문자열을 미리 만들어 `simple` 설정 인덱스에 넣는 패턴이 가장 안정적입니다.
+
+```ts
+import { BmoAnalyzer } from "bmo-ko";
+
+const CONTENT_POS = new Set(["NNG", "NNP", "NNB", "NP", "NR", "VV", "VA", "XR", "SL", "SN"]);
+const az = BmoAnalyzer.open(); // 서버 기동 시 1회 초기화, SIGTERM 시 az.close()
+
+export function toSearchTokens(text: string, isQuery = false): string {
+  return az
+    .analyze(text, { decompound: "mixed", typo: isQuery ? "full" : "none" })
+    .filter((t) => CONTENT_POS.has(t.pos))
+    .map((t) => (t.pos === "SL" ? t.form.toLowerCase() : t.form))
+    .join(" ");
+}
+// PostgreSQL: to_tsvector('simple', $searchTokens) / plainto_tsquery('simple', $queryTokens)
+// SQLite FTS5: CREATE VIRTUAL TABLE docs_fts USING fts5(tokens, tokenize='unicode61');
+```
+
+---
+
+## 4. Apache Tantivy `Tokenizer` 어댑터 (Rust)
+
+실행 가능한 전체 어댑터 및 테스트 예제: [`examples/tantivy_bmo.rs`](../examples/tantivy_bmo.rs)
+
+- **UTF-8 바이트 오프셋 0-cost 직결**: Lucene(UTF-16 `char` 오프셋)과 달리 Tantivy는 UTF-8 바이트 오프셋을 네이티브로 사용하므로, BMO-ko의 `byte_start` / `byte_end`, `position_increment`, `position_length`를 변환 테이블 없이 그대로 `tantivy::tokenizer::Token`에 연결할 수 있습니다.
+- **멀티스레드·비동기 안전**: `bmo_ko::Analyzer`는 `Send + Sync + Clone`이므로 인덱싱 스레드와 검색 스레드 간에 `clone()`으로 가볍게 공유할 수 있습니다.
+

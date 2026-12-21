@@ -1,0 +1,26 @@
+[package]
+name = "bmo-ko"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "Apache-2.0"
+authors = ["T3P <206860190+tiger3p@users.noreply.github.com>"]
+description = "Fast native Korean morphological analyzer (BMO-ko) Rust bindings with zero-copy mmap and bounded workspace pooling"
+repository = "https://github.com/tiger3p/bmo-ko"
+homepage = "https://github.com/tiger3p/bmo-ko"
+documentation = "https://docs.rs/bmo-ko"
+readme = "README.md"
+keywords = ["korean", "nlp", "tokenizer", "morphological", "tantivy"]
+categories = ["text-processing", "api-bindings"]
+include = [
+    "Cargo.toml",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY.md",
+    "src/**/*.rs",
+]
+
+[dependencies]
+libloading = "0.8"
+memmap2 = "0.9"

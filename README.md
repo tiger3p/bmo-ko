@@ -142,11 +142,43 @@ try (BmoAnalyzer az = BmoAnalyzer.open()) {
 ```
 
 - 주요 클래스: `BmoAnalyzer`, `BmoToken`, `BmoUserDict`, `DecompoundMode`, `TypoMode`, `BmoException` ([상세 명세](docs/API.md#4-java--kotlin-sdk-maven-central--bindingsjava))
-- 검색·RAG 통합 예제: LangChain `BM25Retriever`([`examples/langchain_bm25_example.py`](examples/langchain_bm25_example.py)) · Apache Lucene `Analyzer`/`Tokenizer` 어댑터([`examples/LuceneBmoAnalyzer.java`](examples/LuceneBmoAnalyzer.java)) · 통합 가이드([`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md))
 
-### 4. C ABI (`include/bmo.h`) 및 Zig (`bindings/zig/bmo_c.zig`)
+### 4. Node.js / TypeScript (`bindings/node`, N-API)
 
-64바이트 정렬된(`mmap` 또는 `aligned_alloc(64, ...)`) 사전·모델 버퍼를 제로카피로 넘겨 초기화합니다. `bmo_analyzer_t`와 `bmo_user_dict_t`는 멀티스레드 공유가 가능하며, `bmo_workspace_t`는 스레드별로 분리해 재사용합니다. 전체 실행 예제는 [`examples/c_example.c`](examples/c_example.c), Zig 래퍼는 [`bindings/zig/bmo_c.zig`](bindings/zig/bmo_c.zig), 상태 코드와 `bmo_options_t` 전체 필드는 [`docs/API.md`](docs/API.md#5-c-abi-includebmoh-bmo_abi_version--1)에 정리되어 있습니다.
+Node.js 18+, Bun, Deno에서 `node-gyp` 컴파일 없이 순수 N-API(v8) 네이티브 애드온과 `mmap` 제로카피로 동작하며, ESM·CJS 듀얼 모듈과 TypeScript 타입 정의를 제공합니다.
+
+```ts
+import { BmoAnalyzer } from "bmo-ko";
+
+using az = BmoAnalyzer.open(); // 또는 종료 시 az.close()
+az.analyze("하늘을 나는 새가 보인다");
+az.analyze("국민건강보험공단", { decompound: "mixed" });
+az.analyze("너어무 좋당 안됀다", { typo: "full" });
+```
+
+- 상세 명세: [`docs/API.md`](docs/API.md#5-nodejs--typescript-sdk-bindingsnode) · 검색 예제: Orama([`examples/ts_orama_example.mjs`](examples/ts_orama_example.mjs)), MiniSearch([`examples/ts_minisearch_example.mjs`](examples/ts_minisearch_example.mjs))
+
+### 5. Rust (`bindings/rust`, `bmo-ko`)
+
+`libbmo` C ABI를 안전하게 감싼 제로카피 `mmap` 바인딩입니다. `Analyzer`는 `Send + Sync + Clone`이며 내부 유한 워크스페이스 풀로 비동기(Tokio)·멀티스레드 환경에서 안전하게 공유할 수 있습니다.
+
+```rust
+use bmo_ko::{AnalyzeOptions, Analyzer, DecompoundMode, TypoMode};
+
+let az = Analyzer::open("./models")?;
+let toks = az.analyze("하늘을 나는 새가 보인다")?;
+let fixed = az.analyze_with_options(
+    "너어무 좋당 안됀다",
+    AnalyzeOptions::new(DecompoundMode::None, TypoMode::FULL),
+)?;
+```
+
+- 상세 명세: [`docs/API.md`](docs/API.md#6-rust-sdk-bindingsrust) · Tantivy 어댑터 예제: [`examples/tantivy_bmo.rs`](examples/tantivy_bmo.rs)
+- 전체 검색·RAG 통합 가이드: LangChain BM25 · Apache Lucene · Orama · MiniSearch · Tantivy ([`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md))
+
+### 6. C ABI (`include/bmo.h`) 및 Zig (`bindings/zig/bmo_c.zig`)
+
+64바이트 정렬된(`mmap` 또는 `aligned_alloc(64, ...)`) 사전·모델 버퍼를 제로카피로 넘겨 초기화합니다. `bmo_analyzer_t`와 `bmo_user_dict_t`는 멀티스레드 공유가 가능하며, `bmo_workspace_t`는 스레드별로 분리해 재사용합니다. 전체 실행 예제는 [`examples/c_example.c`](examples/c_example.c), Zig 래퍼는 [`bindings/zig/bmo_c.zig`](bindings/zig/bmo_c.zig), 상태 코드와 `bmo_options_t` 전체 필드는 [`docs/API.md`](docs/API.md#7-c-abi-includebmoh-bmo_abi_version--1)에 정리되어 있습니다.
 
 ```c
 #include "bmo.h"
@@ -228,13 +260,15 @@ UTF-8 TSV 형식(`표층형<TAB>품사[<TAB>가중치[<TAB>불규칙클래스]]`
 ├── bindings/
 │   ├── python/               # Python ctypes 바인딩 (PyPI: bmo-ko)
 │   ├── java/                 # Java 11+ / Kotlin JNI 바인딩 (Maven Central)
+│   ├── node/                 # Node.js 18+ / TypeScript N-API 바인딩 (ESM/CJS)
+│   ├── rust/                 # Rust C ABI 바인딩 (mmap + bounded workspace pool)
 │   └── zig/                  # Zig C ABI 래퍼
-├── examples/                 # C · Python · LangChain BM25 · Apache Lucene · 사용자 사전 예제
+├── examples/                 # C · Python · LangChain · Lucene · Orama · MiniSearch · Tantivy 예제
 ├── benchmarks/               # 공개 평가셋 5종(3,700문장) 및 채점기
 ├── docs/
-│   ├── API.md                # CLI · Python · Java · C ABI · Zig 상세 레퍼런스
+│   ├── API.md                # CLI · Python · Java · Node · Rust · C ABI · Zig 상세 레퍼런스
 │   ├── BENCHMARKS.md         # 14종 분석기 상세 벤치마크 보고서
-│   └── INTEGRATIONS.md       # LangChain BM25 · Apache Lucene 통합 가이드
+│   └── INTEGRATIONS.md       # LangChain · Lucene · Orama · MiniSearch · Tantivy 통합 가이드
 ├── LICENSE                   # Apache License 2.0
 ├── NOTICE                    # 저작권 및 말뭉치 활용 고지
 └── THIRD_PARTY.md            # 학습 말뭉치(모두의 말뭉치 등) 및 데이터 출처 고지
