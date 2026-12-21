@@ -144,7 +144,7 @@ UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무�
 
 ## 4. Java / Kotlin SDK (Maven Central / `bindings/java`)
 
-Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.0`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.0`을 전이 의존성으로 가져옵니다.
+Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.1`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.0`을 전이 의존성으로 가져옵니다.
 
 ### `BmoAnalyzer`
 
@@ -159,9 +159,10 @@ Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의�
 | `analyze(String text, DecompoundMode decompound, TypoMode typo)` | 복합명사 분해 + 오타 복원 프리셋(`NONE`, `BASIC`, `COLLOQUIAL`, `FULL`) 지정 분석 |
 | `analyze(String text, DecompoundMode decompound, int typoMask)` | `TypoMode.FLAG_*` 비트마스크 조합 지정 분석 |
 | `analyzeBatch(List<String> texts, DecompoundMode decompound, TypoMode typo)` | 문자열 리스트 일괄 분석 |
-| `close()` | 네이티브 분석기 핸들 해제 (`AutoCloseable`, `ReentrantReadWriteLock`으로 진행 중 분석과 경합 방지) |
+| `close()` | 네이티브 분석기 핸들 및 풀링된 워크스페이스 즉시 해제 (`AutoCloseable`, `ReentrantReadWriteLock`으로 진행 중 분석과 경합 방지) |
 
-- 하나의 `BmoAnalyzer` 인스턴스는 불변이며 멀티스레드에서 공유할 수 있습니다. 스레드별 네이티브 워크스페이스는 `ThreadLocal`과 `Cleaner`로 자동 관리됩니다.
+- 하나의 `BmoAnalyzer` 인스턴스는 불변이며 플랫폼 스레드와 Java 21+ 가상 스레드(Virtual Thread)에서 안전하게 공유할 수 있습니다. 네이티브 워크스페이스는 유한 오브젝트 풀(`ConcurrentLinkedQueue`)로 재사용되며 `close()` 시 결정적으로 해제됩니다.
+- 번들 바이너리·모델 추출 캐시 경로는 기본적으로 OS 계정별 임시 디렉터리(`java.io.tmpdir/bmo-ko-<version>-<user>`)로 격리되며, `-Dbmo.cache.dir` 시스템 프로퍼티 또는 `BMO_CACHE_DIR` 환경변수로 재지정할 수 있습니다.
 
 ### `BmoToken` 접근자
 

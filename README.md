@@ -107,12 +107,12 @@ with Analyzer() as az:
 
 ### 3. Java / Kotlin (Maven Central, Java 11+)
 
-Maven Central(`io.github.tiger3p:bmo-ko:0.1.0`)에 4개 플랫폼 JNI 네이티브 라이브러리(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`)와 사전·모델(`io.github.tiger3p:bmo-ko-models:0.1.0`)이 포함되어 있어 의존성 1줄로 바로 사용할 수 있습니다. `BmoAnalyzer` 인스턴스 하나는 불변이므로 여러 스레드에서 공유할 수 있으며, 내부적으로 스레드별 네이티브 워크스페이스를 자동 관리합니다.
+Maven Central(`io.github.tiger3p:bmo-ko:0.1.1`)에 4개 플랫폼 JNI 네이티브 라이브러리(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`)와 사전·모델(`io.github.tiger3p:bmo-ko-models:0.1.0`)이 포함되어 있어 의존성 1줄로 바로 사용할 수 있습니다. `BmoAnalyzer` 인스턴스 하나는 불변이므로 플랫폼 스레드와 Java 21+ 가상 스레드(Virtual Thread) 환경에서 안전하게 공유할 수 있으며, 내부적으로 유한 오브젝트 풀로 네이티브 워크스페이스를 재사용합니다.
 
 ```kotlin
 // Gradle (Kotlin DSL)
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.0")
+    implementation("io.github.tiger3p:bmo-ko:0.1.1")
 }
 ```
 
@@ -121,7 +121,7 @@ dependencies {
 <dependency>
   <groupId>io.github.tiger3p</groupId>
   <artifactId>bmo-ko</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 

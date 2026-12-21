@@ -10,12 +10,46 @@ import java.util.Locale;
 
 final class NativeBridge {
     static final int EXPECTED_ABI_VERSION = 1;
-    private static final String VERSION = "0.1.0";
+    private static final String VERSION = "0.1.1";
+    private static final String MODEL_VERSION = "0.1.0";
     private static final Object LOCK = new Object();
     private static volatile boolean loaded = false;
     private static volatile String[] posNames;
 
     private NativeBridge() {}
+
+    static Path resolveCacheRoot() {
+        String custom = System.getProperty("bmo.cache.dir");
+        if (custom == null || custom.isEmpty()) {
+            custom = System.getenv("BMO_CACHE_DIR");
+        }
+        if (custom != null && !custom.isEmpty()) {
+            return Path.of(custom);
+        }
+        String user = sanitizePathSegment(System.getProperty("user.name"));
+        return Path.of(System.getProperty("java.io.tmpdir"), "bmo-ko-" + VERSION + "-" + user);
+    }
+
+    private static String sanitizePathSegment(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "user";
+        }
+        StringBuilder sb = new StringBuilder(Math.min(raw.length(), 48));
+        for (int i = 0; i < raw.length() && sb.length() < 48; i++) {
+            char c = raw.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') {
+                sb.append(c);
+            } else {
+                sb.append('_');
+            }
+        }
+        String out = sb.toString();
+        if (out.isEmpty() || out.equals(".") || out.equals("..")) {
+            return "user";
+        }
+        return out;
+    }
 
     static void ensureLoaded() {
         if (loaded) return;
@@ -60,10 +94,10 @@ final class NativeBridge {
                         "Bundled native library not found at classpath resource: " + resource
                                 + " (override with -Dbmo.jni.path=/path/to/" + libFile + ")");
             }
-            Path cacheDir = Path.of(System.getProperty("java.io.tmpdir"), "bmo-ko-" + VERSION, "native", platform);
+            Path cacheDir = resolveCacheRoot().resolve("native").resolve(platform);
             Files.createDirectories(cacheDir);
             Path target = cacheDir.resolve(libFile);
-            if (!Files.exists(target)) {
+            if (!Files.isRegularFile(target) || Files.size(target) == 0) {
                 Path tmp = Files.createTempFile(cacheDir, "bmo_jni_", ".tmp");
                 try {
                     Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
@@ -103,10 +137,10 @@ final class NativeBridge {
             }
             throw new IOException(
                     "Bundled BMO-ko models not found on classpath. Add dependency 'io.github.tiger3p:bmo-ko-models:"
-                            + VERSION + "' or pass modelDir explicitly to BmoAnalyzer.open(Path).");
+                            + MODEL_VERSION + "' or pass modelDir explicitly to BmoAnalyzer.open(Path).");
         }
 
-        Path cacheDir = Path.of(System.getProperty("java.io.tmpdir"), "bmo-ko-" + VERSION, "models");
+        Path cacheDir = resolveCacheRoot().resolve("models-" + MODEL_VERSION);
         synchronized (LOCK) {
             Files.createDirectories(cacheDir);
             extractResourceOnce(cl, lexRes, cacheDir.resolve("bmo_lex.bin"));

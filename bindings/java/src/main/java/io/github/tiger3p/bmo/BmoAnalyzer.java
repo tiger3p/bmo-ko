@@ -1,7 +1,6 @@
 package io.github.tiger3p.bmo;
 
 import java.io.IOException;
-import java.lang.ref.Cleaner;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.MappedByteBuffer;
@@ -13,33 +12,23 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * Thread-safe Korean morphological analyzer backed by the native BMO-ko engine.
  *
  * <p>A single {@code BmoAnalyzer} instance is immutable after initialization and can be shared safely
- * across multiple threads. Per-thread native workspaces are managed automatically via {@link ThreadLocal}
- * and released via {@link Cleaner}.</p>
+ * across platform threads and Java 21+ virtual threads. Native workspaces are managed via a bounded
+ * lock-free pool so virtual-thread workloads never accumulate unbounded off-heap workspaces, and all
+ * pooled workspaces are deterministically freed on {@link #close()}.</p>
  */
 public final class BmoAnalyzer implements AutoCloseable {
     private static final int FLAG_EXACT_OFFSET = 1;
     private static final int FLAG_TYPO_CORRECTED = 2;
-    private static final Cleaner CLEANER = Cleaner.create();
-
-    private static final class WorkspaceHolder {
-        final long handle;
-
-        WorkspaceHolder() {
-            long h = NativeBridge.createWorkspace();
-            if (h <= 0) {
-                throw new BmoException((int) h, "Failed to allocate native workspace");
-            }
-            this.handle = h;
-            final long toFree = h;
-            CLEANER.register(this, () -> NativeBridge.destroyWorkspace(toFree));
-        }
-    }
+    private static final int DEFAULT_MAX_WORKSPACE_POOL =
+            Math.max(8, Runtime.getRuntime().availableProcessors() * 4);
 
     private final MappedByteBuffer lexMap;
     private final MappedByteBuffer modMap;
@@ -47,8 +36,10 @@ public final class BmoAnalyzer implements AutoCloseable {
     private final long activeHandle;
     private final BmoUserDict userDictRef;
     private final ReentrantReadWriteLock lifecycleLock = new ReentrantReadWriteLock();
+    private final ConcurrentLinkedQueue<Long> workspacePool = new ConcurrentLinkedQueue<>();
+    private final AtomicInteger pooledWorkspaceCount = new AtomicInteger(0);
+    private final int maxWorkspacePoolSize = DEFAULT_MAX_WORKSPACE_POOL;
     private volatile boolean closed = false;
-    private final ThreadLocal<WorkspaceHolder> threadWorkspace = ThreadLocal.withInitial(WorkspaceHolder::new);
 
     private BmoAnalyzer(
             MappedByteBuffer lexMap,
@@ -198,8 +189,12 @@ public final class BmoAnalyzer implements AutoCloseable {
             if (closed) {
                 throw new IllegalStateException("BmoAnalyzer is already closed");
             }
-            long ws = threadWorkspace.get().handle;
-            packet = NativeBridge.analyze(activeHandle, ws, utf8, decompound.code(), typoMask);
+            long ws = borrowWorkspace();
+            try {
+                packet = NativeBridge.analyze(activeHandle, ws, utf8, decompound.code(), typoMask);
+            } finally {
+                releaseWorkspace(ws);
+            }
         } finally {
             lifecycleLock.readLock().unlock();
         }
@@ -263,6 +258,53 @@ public final class BmoAnalyzer implements AutoCloseable {
         return out;
     }
 
+    private long borrowWorkspace() {
+        Long cached = workspacePool.poll();
+        if (cached != null) {
+            pooledWorkspaceCount.decrementAndGet();
+            return cached;
+        }
+        long h = NativeBridge.createWorkspace();
+        if (h <= 0) {
+            throw new BmoException((int) h, "Failed to allocate native workspace");
+        }
+        return h;
+    }
+
+    private void releaseWorkspace(long ws) {
+        if (ws <= 0) {
+            return;
+        }
+        if (closed) {
+            NativeBridge.destroyWorkspace(ws);
+            return;
+        }
+        if (pooledWorkspaceCount.incrementAndGet() <= maxWorkspacePoolSize) {
+            workspacePool.offer(ws);
+        } else {
+            pooledWorkspaceCount.decrementAndGet();
+            NativeBridge.destroyWorkspace(ws);
+        }
+    }
+
+    private void drainWorkspacePool() {
+        Long h;
+        while ((h = workspacePool.poll()) != null) {
+            pooledWorkspaceCount.decrementAndGet();
+            if (h > 0) {
+                NativeBridge.destroyWorkspace(h);
+            }
+        }
+    }
+
+    int pooledWorkspaceCount() {
+        return pooledWorkspaceCount.get();
+    }
+
+    int maxWorkspacePoolSize() {
+        return maxWorkspacePoolSize;
+    }
+
     @Override
     public void close() {
         lifecycleLock.writeLock().lock();
@@ -271,6 +313,7 @@ public final class BmoAnalyzer implements AutoCloseable {
                 return;
             }
             closed = true;
+            drainWorkspacePool();
             if (activeHandle != baseHandle && activeHandle > 0) {
                 NativeBridge.destroyAnalyzer(activeHandle);
             }

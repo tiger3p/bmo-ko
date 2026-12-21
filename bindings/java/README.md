@@ -7,7 +7,7 @@ Fast native Korean morphological analyzer ([BMO-ko](https://github.com/tiger3p/b
 ### Gradle (Kotlin DSL)
 ```kotlin
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.0")
+    implementation("io.github.tiger3p:bmo-ko:0.1.1")
 }
 ```
 
@@ -16,7 +16,7 @@ dependencies {
 <dependency>
   <groupId>io.github.tiger3p</groupId>
   <artifactId>bmo-ko</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
@@ -47,7 +47,7 @@ public class Main {
 }
 ```
 
-`BmoAnalyzer` is immutable and thread-safe; share a single instance across threads (per-thread native workspaces are managed automatically).
+`BmoAnalyzer` is immutable and safe to share across platform threads and Java 21+ virtual threads. Native workspaces are reused via a bounded lock-free pool and freed deterministically on `close()`. Cache extraction is isolated per OS user under `java.io.tmpdir` and can be overridden with `-Dbmo.cache.dir` or `BMO_CACHE_DIR`.
 
 ## License & Corpus Attribution
 
