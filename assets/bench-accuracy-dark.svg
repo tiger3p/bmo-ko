@@ -2,10 +2,10 @@
 <rect width="840" height="438" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
 <text x="24" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#f0f6fc">4대 벤치마크 정확도 비교</text>
 <text x="24" y="51" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="11" fill="#8b949e">학습 데이터 중복 0건 (0 / 4,710) · 동일 중립 채점 · 각 카드 우측 상단에 축 범위 표기</text>
-<rect x="578" y="21" width="10" height="10" rx="2" fill="#f06560"/>
-<text x="592" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#e6edf3">BMO-ko</text>
-<rect x="646" y="21" width="10" height="10" rx="2" fill="#f0c24f"/>
-<text x="660" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10.5" fill="#e6edf3">--typo full</text>
+<rect x="572" y="21" width="10" height="10" rx="2" fill="#f06560"/>
+<text x="586" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10.5" font-weight="600" fill="#e6edf3">BMO-ko</text>
+<rect x="640" y="21" width="10" height="10" rx="2" fill="#f0c24f"/>
+<text x="654" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10.5" fill="#e6edf3">오타 복원 ON</text>
 <rect x="732" y="21" width="10" height="10" rx="2" fill="#6e7681" fill-opacity="0.78"/>
 <text x="746" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10.5" fill="#e6edf3">타 분석기</text>
 <rect x="24" y="68" width="388" height="168" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
@@ -13,23 +13,23 @@
 <text x="400" y="88" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">85–96%</text>
 <line x1="130" y1="99" x2="130" y2="224.0" stroke="#30363d" stroke-width="1"/>
 <text x="122" y="111.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#f06560">BMO-ko</text>
-<rect x="130" y="101.0" width="163.6" height="13" rx="3" fill="#f06560" fill-opacity="1.0"/>
-<text x="300.6" y="111.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#f06560">94.18%</text>
+<rect x="130" y="101.0" width="163.9" height="13" rx="3" fill="#f06560" fill-opacity="1.0"/>
+<text x="300.9" y="111.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#f06560">94.20%</text>
 <text x="122" y="133.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Kiwi-cong-global</text>
-<rect x="130" y="122.5" width="154.1" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
-<text x="291.1" y="133.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">93.65%</text>
+<rect x="130" y="122.5" width="161.6" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
+<text x="298.6" y="133.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">94.07%</text>
 <text x="122" y="154.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Kiwi-cong</text>
-<rect x="130" y="144.0" width="147.4" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
-<text x="284.4" y="154.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">93.27%</text>
+<rect x="130" y="144.0" width="154.8" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
+<text x="291.8" y="154.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">93.69%</text>
 <text x="122" y="176.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">madi-precise</text>
-<rect x="130" y="165.5" width="136.0" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="273.0" y="176.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">92.63%</text>
+<rect x="130" y="165.5" width="142.7" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="279.7" y="176.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">93.01%</text>
 <text x="122" y="197.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">MeCab-ko</text>
-<rect x="130" y="187.0" width="120.8" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="257.8" y="197.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">91.78%</text>
+<rect x="130" y="187.0" width="121.2" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="258.2" y="197.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">91.80%</text>
 <text x="122" y="219.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Lucene-Nori</text>
-<rect x="130" y="208.5" width="103.5" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="240.5" y="219.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">90.81%</text>
+<rect x="130" y="208.5" width="109.9" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="246.9" y="219.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">91.17%</text>
 <rect x="428" y="68" width="388" height="168" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
 <text x="440" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="11" font-weight="700" fill="#f0f6fc">Kiwi-510 — 문맥 모호성 해소</text>
 <text x="804" y="88" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">45–100%</text>
@@ -57,44 +57,46 @@
 <text x="400" y="270" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">50–100%</text>
 <line x1="130" y1="281" x2="130" y2="406.0" stroke="#30363d" stroke-width="1"/>
 <text x="122" y="293.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#f06560">BMO-ko</text>
-<rect x="130" y="283.0" width="173.0" height="13" rx="3" fill="#f06560" fill-opacity="1.0"/>
-<text x="310.0" y="293.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#f06560">94.13%</text>
+<rect x="130" y="283.0" width="173.1" height="13" rx="3" fill="#f06560" fill-opacity="1.0"/>
+<text x="310.1" y="293.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#f06560">94.17%</text>
 <text x="122" y="315.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Kiwi-cong-global</text>
-<rect x="130" y="304.5" width="160.4" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
-<text x="297.4" y="315.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">90.93%</text>
+<rect x="130" y="304.5" width="160.2" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
+<text x="297.2" y="315.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">90.87%</text>
 <text x="122" y="336.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Kiwi-cong</text>
-<rect x="130" y="326.0" width="160.3" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
-<text x="297.3" y="336.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">90.90%</text>
+<rect x="130" y="326.0" width="159.9" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
+<text x="296.9" y="336.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">90.80%</text>
 <text x="122" y="358.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">madi-precise</text>
-<rect x="130" y="347.5" width="135.5" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="272.5" y="358.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">84.57%</text>
+<rect x="130" y="347.5" width="135.6" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="272.6" y="358.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">84.60%</text>
 <text x="122" y="379.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">MeCab-ko</text>
-<rect x="130" y="369.0" width="67.7" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="204.7" y="379.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">67.27%</text>
+<rect x="130" y="369.0" width="67.8" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="204.8" y="379.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">67.30%</text>
 <text x="122" y="401.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Lucene-Nori</text>
-<rect x="130" y="390.5" width="33.0" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="170.0" y="401.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">58.43%</text>
+<rect x="130" y="390.5" width="61.3" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="198.3" y="401.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">65.63%</text>
 <rect x="428" y="250" width="388" height="168" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
 <text x="440" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="11" font-weight="700" fill="#f0f6fc">wild_hell_200 — 구어·노이즈 (Content F1)</text>
 <text x="804" y="270" text-anchor="end" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#8b949e">65–92%</text>
 <line x1="534" y1="281" x2="534" y2="406.0" stroke="#30363d" stroke-width="1"/>
 <text x="526" y="293.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#f06560">BMO-ko</text>
-<rect x="534" y="283.0" width="162.8" height="13" rx="3" fill="#f0c24f"/>
-<rect x="534" y="283.0" width="153.8" height="13" rx="3" fill="#f06560"/>
-<text x="703.8" y="293.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#f06560">86.2/87.4%</text>
+<rect x="534" y="283.0" width="165.7" height="13" rx="3" fill="#f0c24f"/>
+<rect x="534" y="283.0" width="156.7" height="13" rx="3" fill="#f06560"/>
+<text x="706.7" y="293.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#f06560">86.6/87.8%</text>
 <text x="526" y="315.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Kiwi-cong-global</text>
-<rect x="534" y="304.5" width="130.4" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
-<text x="671.4" y="315.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">82.96%</text>
+<rect x="534" y="304.5" width="138.7" height="13" rx="3" fill="#f0c24f"/>
+<rect x="534" y="304.5" width="136.2" height="13" rx="3" fill="#8b949e"/>
+<text x="679.7" y="315.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">83.8/84.1%</text>
 <text x="526" y="336.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Kiwi-cong</text>
-<rect x="534" y="326.0" width="127.5" height="13" rx="3" fill="#8b949e" fill-opacity="0.78"/>
-<text x="668.5" y="336.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">82.56%</text>
+<rect x="534" y="326.0" width="135.4" height="13" rx="3" fill="#f0c24f"/>
+<rect x="534" y="326.0" width="133.3" height="13" rx="3" fill="#8b949e"/>
+<text x="676.4" y="336.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">83.4/83.7%</text>
 <text x="526" y="358.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">madi-precise</text>
-<rect x="534" y="347.5" width="104.2" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="645.2" y="358.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">79.36%</text>
+<rect x="534" y="347.5" width="107.0" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="648.0" y="358.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">79.74%</text>
 <text x="526" y="379.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">MeCab-ko</text>
-<rect x="534" y="369.0" width="68.7" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="609.7" y="379.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">74.47%</text>
+<rect x="534" y="369.0" width="70.6" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="611.6" y="379.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">74.73%</text>
 <text x="526" y="401.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#e6edf3">Lucene-Nori</text>
-<rect x="534" y="390.5" width="57.3" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
-<text x="598.3" y="401.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">72.90%</text>
+<rect x="534" y="390.5" width="60.3" height="13" rx="3" fill="#6e7681" fill-opacity="0.78"/>
+<text x="601.3" y="401.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#e6edf3">73.30%</text>
 </svg>

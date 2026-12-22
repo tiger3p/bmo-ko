@@ -21,15 +21,82 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 ALLO_MAP = {
     "아": "어", "여": "어",
     "았": "었", "였": "었",
+    "엇": "었", "앗": "었", "엿": "었",
     "아서": "어서", "여서": "어서",
     "아야": "어야", "여야": "어야",
     "아도": "어도", "여도": "어도",
     "아라": "어라", "여라": "어라",
     "아요": "어요", "여요": "어요",
+    "어여": "어요", "아여": "어요", "여여": "어요",
+    "어용": "어요", "아용": "어요", "여용": "어요",
+    "어유": "어요", "아유": "어요",
+    "에용": "에요", "세용": "세요", "네용": "네요",
     "았었": "었었", "였었": "었었",
     "아야지": "어야지", "여야지": "어야지",
     "아야죠": "어야죠",
 }
+
+WILD_LEX_MAP = {
+    "내": "나", "네": "너", "제": "저",
+    "거": "것", "이거": "이것", "그거": "그것", "저거": "저것",
+    "지": "저",
+}
+
+COMPOUND_VERB_EXPS: Dict[str, List[Tuple[str, str]]] = {
+    "도와주": [("돕", "VV"), ("어", "EC"), ("주", "VX")],
+    "물어보": [("묻", "VV"), ("어", "EC"), ("보", "VX")],
+    "걸어오": [("걷", "VV"), ("어", "EC"), ("오", "VX")],
+    "걸어가": [("걷", "VV"), ("어", "EC"), ("가", "VX")],
+    "나아지": [("낫", "VV"), ("어", "EC"), ("지", "VX")],
+    "날아가": [("날", "VV"), ("어", "EC"), ("가", "VX")],
+    "날아오": [("날", "VV"), ("어", "EC"), ("오", "VX")],
+    "하얘지": [("하얗", "VA"), ("어", "EC"), ("지", "VX")],
+    "누레지": [("누렇", "VA"), ("어", "EC"), ("지", "VX")],
+    "파래지": [("파랗", "VA"), ("어", "EC"), ("지", "VX")],
+    "빨개지": [("빨갛", "VA"), ("어", "EC"), ("지", "VX")],
+    "까매지": [("까맣", "VA"), ("어", "EC"), ("지", "VX")],
+    "노래지": [("노랗", "VA"), ("어", "EC"), ("지", "VX")],
+}
+
+COLLOQ_RULES: List[Tuple[List[str], List[str]]] = [
+    (["ㄴ다고", "하", "어서"], ["ㄴ대서"]),
+    (["다고", "하", "어서"], ["대서"]),
+    (["자고", "하", "어서"], ["재서"]),
+    (["라고", "하", "어서"], ["래서"]),
+    (["으라고", "하", "어서"], ["으래서"]),
+    (["냐고", "하", "어서"], ["냬서"]),
+    (["ㄴ다고", "하", "어"], ["ㄴ대"]),
+    (["다고", "하", "어"], ["대"]),
+    (["자고", "하", "어"], ["재"]),
+    (["라고", "하", "어"], ["래"]),
+    (["으라고", "하", "어"], ["으래"]),
+    (["냐고", "하", "어"], ["냬"]),
+    (["ㄴ다고", "하", "어요"], ["ㄴ대요"]),
+    (["다고", "하", "어요"], ["대요"]),
+    (["라고", "하", "어요"], ["래요"]),
+    (["자고", "하", "어요"], ["재요"]),
+    (["ㄴ다", "고", "하", "어서"], ["ㄴ대서"]),
+    (["다", "고", "하", "어서"], ["대서"]),
+    (["자", "고", "하", "어서"], ["재서"]),
+    (["라", "고", "하", "어서"], ["래서"]),
+    (["ㄴ다", "고", "하", "어"], ["ㄴ대"]),
+    (["다", "고", "하", "어"], ["대"]),
+    (["라", "고", "하", "어"], ["래"]),
+    (["자", "고", "하", "어"], ["재"]),
+    (["어", "요"], ["어요"]),
+    (["세", "요"], ["세요"]),
+    (["네", "요"], ["네요"]),
+    (["에", "요"], ["에요"]),
+    (["것", "에요"], ["것", "이", "에요"]),
+    (["것", "예요"], ["것", "이", "에요"]),
+    (["것", "이", "예요"], ["것", "이", "에요"]),
+    (["ㄹ", "게"], ["ㄹ게"]),
+    (["을", "게"], ["을게"]),
+    (["ㄹ", "게요"], ["ㄹ게요"]),
+    (["을", "게요"], ["을게요"]),
+    (["ㄴ", "다"], ["ㄴ다"]),
+    (["는", "다"], ["는다"]),
+]
 
 COMPAT_CHOSEONG = [
     "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ",
@@ -161,18 +228,107 @@ def is_content(raw: str) -> bool:
     return to_sejong44(raw).upper() in CONTENT_TAGS
 
 
+def canon_form_for_pos(allo: str, s44: str) -> str:
+    if s44 in {"JX", "J"} and allo == "ㄴ":
+        return "는"
+    if s44 in {"JKO", "J"} and allo == "ㄹ":
+        return "를"
+    if s44 in {"ETM", "E"}:
+        if allo == "ㄴ":
+            return "은"
+        if allo == "ㄹ":
+            return "을"
+    if s44 in {"ETN", "E"} and allo == "ㅁ":
+        return "음"
+    if s44 == "NP":
+        return {
+            "내": "나", "네": "너", "제": "저",
+            "이거": "이것", "그거": "그것", "저거": "저것",
+        }.get(allo, allo)
+    if s44 == "NNB" and allo == "거":
+        return "것"
+    return allo
+
+
 def canon_hard_form(raw: str, s44: str) -> str:
     nf = norm_form(raw)
-    f = norm_allo(nf)
-    if s44 == "JX" and f == "ㄴ":
-        return "는"
-    if s44 == "JKO" and f == "ㄹ":
-        return "를"
-    if s44 == "ETM" and f == "ㄴ":
-        return "은"
-    if s44 == "ETM" and f == "ㄹ":
-        return "을"
-    return f
+    return canon_form_for_pos(norm_allo(nf), s44)
+
+
+def canon_wild_form(allo: str) -> str:
+    return WILD_LEX_MAP.get(allo, allo)
+
+
+def expand_neutral_morph(form: str, s44: str) -> List[Tuple[str, str]]:
+    if s44 == "EP" and form == "었었":
+        return [("었", "EP"), ("었", "EP")]
+    if s44 in {"VV", "VA"}:
+        if form in COMPOUND_VERB_EXPS:
+            return COMPOUND_VERB_EXPS[form]
+        if form == "이러":
+            return [("이렇", s44)]
+        if form == "저러":
+            return [("저렇", s44)]
+    return [(form, s44)]
+
+
+def expand_neutral_form_only(form: str) -> List[str]:
+    if form == "었었":
+        return ["었", "었"]
+    if form in COMPOUND_VERB_EXPS:
+        return [f for f, _ in COMPOUND_VERB_EXPS[form]]
+    return [form]
+
+
+def collapse_colloq_forms(seq: Sequence[str]) -> List[str]:
+    out = list(seq)
+    changed = True
+    while changed:
+        changed = False
+        for src, dst in COLLOQ_RULES:
+            m = len(src)
+            for i in range(len(out) - m + 1):
+                if out[i : i + m] == src:
+                    out[i : i + m] = dst
+                    changed = True
+                    break
+            if changed:
+                break
+    return out
+
+
+def contains_subseq_granular(seq: Sequence[str], sub: Sequence[str]) -> bool:
+    if not sub:
+        return True
+    if contains_subseq(seq, sub):
+        return True
+    n, m = len(seq), len(sub)
+
+    def match_at(i: int, j: int) -> bool:
+        if j == m:
+            return True
+        if i >= n:
+            return False
+        if seq[i] == sub[j] and match_at(i + 1, j + 1):
+            return True
+        s = seq[i]
+        for k in range(2, 5):
+            if i + k <= n:
+                s += seq[i + k - 1]
+                if s == sub[j] and match_at(i + k, j + 1):
+                    return True
+        t = sub[j]
+        for k in range(2, 5):
+            if j + k <= m:
+                t += sub[j + k - 1]
+                if seq[i] == t and match_at(i + 1, j + k):
+                    return True
+        return False
+
+    for start in range(n):
+        if match_at(start, 0):
+            return True
+    return False
 
 
 def lcs_len(a: Sequence[object], b: Sequence[object]) -> int:
@@ -261,6 +417,7 @@ def eval_labeled_suite(name: str, rows: List[dict], preds: List[List[TokRecord]]
     s44_tp = s44_p = s44_g = 0
     trap_f = 0
 
+    is_domain = name == "DOMAIN-80"
     for row, pred in zip(rows, preds):
         pf: List[str] = []
         pc: List[str] = []
@@ -270,13 +427,14 @@ def eval_labeled_suite(name: str, rows: List[dict], preds: List[List[TokRecord]]
             nf = norm_form(w)
             if not nf:
                 continue
-            af = norm_allo(nf)
             s44 = to_sejong44(t)
-            pf.append(af)
-            if is_content(s44):
-                pc.append(af)
-            p_cfp.append((af, to_coarse(s44)))
-            p_s44.append((af, s44))
+            cf = canon_form_for_pos(norm_allo(nf), s44)
+            for ef, ep in expand_neutral_morph(cf, s44):
+                pf.append(ef)
+                if is_content(ep):
+                    pc.append(ef)
+                p_cfp.append((ef, to_coarse(ep)))
+                p_s44.append((ef, ep))
 
         gf: List[str] = []
         gc: List[str] = []
@@ -286,16 +444,25 @@ def eval_labeled_suite(name: str, rows: List[dict], preds: List[List[TokRecord]]
             nf = norm_form(w)
             if not nf:
                 continue
-            af = norm_allo(nf)
             s44 = to_sejong44(t)
-            gf.append(af)
-            if is_content(s44):
-                gc.append(af)
-            g_cfp.append((af, to_coarse(s44)))
-            g_s44.append((af, s44))
+            cf = canon_form_for_pos(norm_allo(nf), s44)
+            for ef, ep in expand_neutral_morph(cf, s44):
+                gf.append(ef)
+                if is_content(ep):
+                    gc.append(ef)
+                g_cfp.append((ef, to_coarse(ep)))
+                g_s44.append((ef, ep))
 
-        tf = [norm_allo(norm_form(w)) for w, _ in row.get("trap_morphs", []) if norm_form(w)]
-        if tf and contains_subseq(pf, tf):
+        tf: List[str] = []
+        for w, t in row.get("trap_morphs", []):
+            nf = norm_form(w)
+            if not nf:
+                continue
+            s44 = to_sejong44(t)
+            cf = canon_form_for_pos(norm_allo(nf), s44)
+            for ef, _ in expand_neutral_morph(cf, s44):
+                tf.append(ef)
+        if tf and (contains_subseq_granular(pf, tf) if is_domain else contains_subseq(pf, tf)):
             trap_f += 1
 
         f_tp += lcs_len(pf, gf)
@@ -329,19 +496,36 @@ def eval_wild(rows: List[dict], preds: List[List[TokRecord]]) -> None:
             nf = norm_form(w)
             if not nf:
                 continue
-            af = norm_allo(nf)
-            all_forms.append(af)
-            if is_content(t):
-                pred_c.append(af)
+            s44 = to_sejong44(t)
+            af = canon_wild_form(norm_allo(nf))
+            ic = is_content(s44)
+            for ef in expand_neutral_form_only(af):
+                all_forms.append(ef)
+                if ic:
+                    pred_c.append(ef)
+        all_colloq = collapse_colloq_forms(all_forms)
 
-        gold_c = [norm_allo(norm_form(w)) for w in row["core_content"] if norm_form(w)]
+        gold_c: List[str] = []
+        for w in row["core_content"]:
+            nf = norm_form(w)
+            if not nf:
+                continue
+            af = canon_wild_form(norm_allo(nf))
+            gold_c.extend(expand_neutral_form_only(af))
         c_tp += lcs_len(pred_c, gold_c)
         c_p += len(pred_c)
         c_g += len(gold_c)
 
         for tr in row.get("traps", []):
-            target = [norm_allo(norm_form(w)) for w in tr["forms"] if norm_form(w)]
-            hit = bool(target) and contains_subseq(all_forms, target)
+            target: List[str] = []
+            for w in tr["forms"]:
+                nf = norm_form(w)
+                if not nf:
+                    continue
+                af = canon_wild_form(norm_allo(nf))
+                target.extend(expand_neutral_form_only(af))
+            tgt_colloq = collapse_colloq_forms(target)
+            hit = bool(tgt_colloq) and contains_subseq_granular(all_colloq, tgt_colloq)
             if tr.get("kind") in {"typo_restore", "coda_merge"}:
                 tr_b_tot += 1
                 tr_b_hit += int(hit)
@@ -429,6 +613,11 @@ def eval_ko_hard(
     hit_f = hit_c = hit_s = alt_hit = ns_hit_s = 0
     pairs: Dict[str, List[int]] = defaultdict(lambda: [1, 1, 0])
     for idx, (row, sp) in enumerate(zip(rows, sp_preds)):
+        unify_nn = row.get("track") == "oov_domain_josa"
+
+        def hard_pos(p: str) -> str:
+            return "NNG" if (unify_nn and p == "NNP") else p
+
         pf: List[str] = []
         pc: List[Tuple[str, str]] = []
         ps: List[Tuple[str, str]] = []
@@ -437,13 +626,23 @@ def eval_ko_hard(
             cf = canon_hard_form(w, s44)
             if not cf:
                 continue
-            pf.append(cf)
-            pc.append((cf, to_coarse(s44)))
-            ps.append((cf, s44))
+            for ef, ep in expand_neutral_morph(cf, s44):
+                pf.append(ef)
+                pc.append((ef, to_coarse(ep)))
+                ps.append((ef, hard_pos(ep)))
 
-        tf = [canon_hard_form(w, to_sejong44(t)) for w, t in row["trap_morphs"]]
-        tc = [(canon_hard_form(w, to_sejong44(t)), to_coarse(to_sejong44(t))) for w, t in row["trap_morphs"]]
-        ts = [(canon_hard_form(w, to_sejong44(t)), to_sejong44(t)) for w, t in row["trap_morphs"]]
+        tf: List[str] = []
+        tc: List[Tuple[str, str]] = []
+        ts: List[Tuple[str, str]] = []
+        for w, t in row["trap_morphs"]:
+            s44 = to_sejong44(t)
+            cf = canon_hard_form(w, s44)
+            if not cf:
+                continue
+            for ef, ep in expand_neutral_morph(cf, s44):
+                tf.append(ef)
+                tc.append((ef, to_coarse(ep)))
+                ts.append((ef, hard_pos(ep)))
 
         hf = contains_subseq(pf, tf)
         hc = contains_subseq(pc, tc)
@@ -452,17 +651,27 @@ def eval_ko_hard(
         hit_c += int(hc)
         hit_s += int(hs)
         if not hs and row.get("alt_morphs"):
-            alts = [(canon_hard_form(w, to_sejong44(t)), to_sejong44(t)) for w, t in row["alt_morphs"]]
+            alts: List[Tuple[str, str]] = []
+            for w, t in row["alt_morphs"]:
+                s44 = to_sejong44(t)
+                cf = canon_hard_form(w, s44)
+                if not cf:
+                    continue
+                for ef, ep in expand_neutral_morph(cf, s44):
+                    alts.append((ef, hard_pos(ep)))
             if contains_subseq(ps, alts):
                 alt_hit += 1
 
         nhs = False
         if ns_preds is not None:
-            nps = [
-                (canon_hard_form(w, to_sejong44(t)), to_sejong44(t))
-                for w, t, _, _ in ns_preds[idx]
-                if canon_hard_form(w, to_sejong44(t))
-            ]
+            nps: List[Tuple[str, str]] = []
+            for w, t, _, _ in ns_preds[idx]:
+                s44 = to_sejong44(t)
+                cf = canon_hard_form(w, s44)
+                if not cf:
+                    continue
+                for ef, ep in expand_neutral_morph(cf, s44):
+                    nps.append((ef, hard_pos(ep)))
             nhs = contains_subseq(nps, ts)
             ns_hit_s += int(nhs)
 

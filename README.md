@@ -49,9 +49,9 @@ Apple M1 단일 코어 네이티브 환경에서 14종 한국어 형태소 분�
   <img alt="4대 벤치마크 정확도 비교" src="./assets/bench-accuracy-light.svg#gh-light-mode-only" width="840">
 </p>
 
-- MeCab-ko·Lucene-Nori 같은 사전 기반 분석기보다 문장당 약 2~2.6배 느리지만(`55.4 µs` vs `21~25 µs`), 문맥 모호성(`Kiwi-510`: `93.33%` vs `56~57%`)과 대조쌍 난제에서 큰 차이가 납니다.
-- 문맥 언어모델 기반 분석기(`Kiwi-cong-global`, `madi-precise`)와 비교하면 정확도를 유지·상회하면서 속도는 15~190배 빠르고 최대 메모리는 약 1/10 수준(`49.2 MiB` vs `442~550 MiB`)입니다.
-- 14종 분석기 전체 수치, 채점 기준, 뒤처지는 항목은 [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)에 정리해 두었습니다.
+- MeCab-ko·Lucene-Nori 같은 사전 기반 분석기보다 문장당 약 1.7~3배 느리지만(`57.3 µs` vs `19~33 µs`), 문맥 모호성(`Kiwi-510`: `93.33%` vs `56~57%`)과 대조쌍 난제에서 큰 차이가 납니다.
+- 문맥 언어모델 기반 분석기(`Kiwi-cong-global`, `madi-precise`)와 비교하면 표준 문어(`EXT500`)는 동급, 문맥 모호성·난제 대조쌍에서는 우위이면서 속도는 14~180배 빠르고 최대 메모리는 약 1/10 수준(`49.3 MiB` vs `442~551 MiB`)입니다.
+- 15종 분석기 전체 수치, 중립 채점 기준, 뒤처지는 항목은 [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)에 정리해 두었습니다.
 - 자체 제작 공개 평가셋 5종(`3,700`문장)과 채점 스크립트는 [`benchmarks/`](benchmarks/)에 포함되어 있어 직접 재현할 수 있습니다.
 
 ## 언어별 설치 및 바인딩
