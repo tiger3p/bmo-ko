@@ -60,7 +60,7 @@ Apple M1 단일 코어 네이티브 환경에서 14종 한국어 형태소 분�
 | :--- | :--- | :--- |
 | **Python** *(3.10+)* | `pip install bmo-ko` | [Python README](bindings/python/README.md) · [LangChain BM25](examples/langchain_bm25_example.py) |
 | **Node.js / TS** *(18+, Bun, Deno)* | `npm install bmo-ko` | [Node README](bindings/node/README.md) · [Orama](examples/ts_orama_example.mjs) · [MiniSearch](examples/ts_minisearch_example.mjs) |
-| **Java / Kotlin** *(11+)* | `io.github.tiger3p:bmo-ko:0.1.4` | [Java README](bindings/java/README.md) · [Lucene 어댑터](examples/LuceneBmoAnalyzer.java) |
+| **Java / Kotlin** *(11+)* | `io.github.tiger3p:bmo-ko:0.1.5` | [Java README](bindings/java/README.md) · [Lucene 어댑터](examples/LuceneBmoAnalyzer.java) |
 | **Rust** | `cargo add bmo-ko` | [Rust README](bindings/rust/README.md) · [Tantivy 어댑터](examples/tantivy_bmo.rs) |
 | **CLI / C / Zig** | [GitHub Releases](https://github.com/tiger3p/bmo-ko/releases) | [`include/bmo.h`](include/bmo.h) · [C 예제](examples/c_example.c) · [Zig 래퍼](bindings/zig/bmo_c.zig) |
 

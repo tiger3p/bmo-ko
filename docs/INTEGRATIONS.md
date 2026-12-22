@@ -56,11 +56,11 @@ results = retriever.invoke("어제 택배 보냇는데 배송 조회 안돼용")
 
 실행 가능한 전체 어댑터 및 테스트 예제: [`examples/LuceneBmoAnalyzer.java`](../examples/LuceneBmoAnalyzer.java)
 
-### 의존성 (`io.github.tiger3p:bmo-ko:0.1.4`)
+### 의존성 (`io.github.tiger3p:bmo-ko:0.1.5`)
 
 ```kotlin
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.4")
+    implementation("io.github.tiger3p:bmo-ko:0.1.5")
     implementation("org.apache.lucene:lucene-core:9.12.0") // 프로젝트의 Lucene 9.x / 10.x 버전 사용
 }
 ```

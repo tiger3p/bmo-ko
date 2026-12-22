@@ -146,7 +146,7 @@ CPython 3.10+ Stable ABI(`abi3`) 네이티브 확장(`_bmo_py`, GIL 해제)을 �
 
 ## 4. Java / Kotlin SDK (Maven Central / `bindings/java`)
 
-Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.4`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.2`을 전이 의존성으로 가져옵니다.
+Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.5`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.2`을 전이 의존성으로 가져옵니다.
 
 ### `BmoAnalyzer`
 

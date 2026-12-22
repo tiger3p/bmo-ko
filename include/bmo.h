@@ -85,6 +85,11 @@ typedef struct bmo_token_t {
 /* Returns `BMO_ABI_VERSION` (`1`). */
 uint32_t bmo_abi_version(void);
 
+/* Returns the NUL-terminated static name of the active runtime SIMD backend
+ * (e.g. `"arm64-sdot"`, `"x86_64-avx512vnni"`, `"x86_64-avx2"`, `"x86_64-sse42"`).
+ */
+const char *bmo_simd_backend(void);
+
 /* Returns default `bmo_options_t` (`BMO_DECOMPOUND_NONE`). */
 bmo_options_t bmo_options_default(void);
 
