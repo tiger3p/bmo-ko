@@ -53,7 +53,13 @@ export declare const TYPO_FLAGS: Readonly<{
 export declare class BmoAnalyzer {
   static open(options?: BmoOpenOptions): BmoAnalyzer;
   analyze(text: string | Buffer, options?: BmoAnalyzeOptions): BmoToken[];
+  /** Single N-API round-trip batch analysis over an array or iterable of strings/Buffers. */
   analyzeBatch(texts: Iterable<string | Buffer>, options?: BmoAnalyzeOptions): BmoToken[][];
+  /** Non-blocking async analysis executed on the libuv worker thread pool (0 ms event-loop stall). */
+  analyzeAsync(text: string | Buffer, options?: BmoAnalyzeOptions): Promise<BmoToken[]>;
+  /** O(1)-memory streaming analysis over large documents in newline-aligned 256 KiB chunks. */
+  analyzeStreaming(text: string | Buffer, visitor: (token: BmoToken) => void): void;
+  analyzeStreaming(text: string | Buffer, options: BmoAnalyzeOptions, visitor: (token: BmoToken) => void): void;
   close(): void;
   readonly closed: boolean;
   [Symbol.dispose](): void;

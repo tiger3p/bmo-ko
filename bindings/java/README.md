@@ -7,7 +7,7 @@ Fast native Korean morphological analyzer ([BMO-ko](https://github.com/tiger3p/b
 ### Gradle (Kotlin DSL)
 ```kotlin
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.2")
+    implementation("io.github.tiger3p:bmo-ko:0.1.3")
 }
 ```
 
@@ -16,7 +16,7 @@ dependencies {
 <dependency>
   <groupId>io.github.tiger3p</groupId>
   <artifactId>bmo-ko</artifactId>
-  <version>0.1.2</version>
+  <version>0.1.3</version>
 </dependency>
 ```
 
@@ -42,12 +42,17 @@ public class Main {
             // 3. Opt-in runtime typo recovery (NONE | BASIC | COLLOQUIAL | FULL)
             List<BmoToken> fixed = az.analyze("어제 택배 보냇는데 안왓어용", DecompoundMode.NONE, TypoMode.FULL);
             System.out.println(fixed);
+
+            // 4. Single-JNI-trip batch & O(1)-memory streaming for large documents
+            List<List<BmoToken>> batch = az.analyzeBatch(List.of("첫 번째 문장", "두 번째 문장"), DecompoundMode.NONE, TypoMode.NONE);
+            az.analyzeStreaming("대용량 문서 텍스트...", DecompoundMode.NONE, TypoMode.NONE,
+                (form, pos, start, end, posInc, posLen, exact, typo) -> { /* O(1) callback */ });
         }
     }
 }
 ```
 
-`BmoAnalyzer` is immutable and safe to share across platform threads and Java 21+ virtual threads. Native workspaces are reused via a bounded lock-free pool and freed deterministically on `close()`. Cache extraction is isolated per OS user under `java.io.tmpdir` and can be overridden with `-Dbmo.cache.dir` or `BMO_CACHE_DIR`.
+`BmoAnalyzer` is immutable and safe to share across platform threads and Java 21+ virtual threads. Native workspaces are reused via a bounded lock-free pool and freed deterministically on `close()`. Cache extraction uses process locks and SHA-256 verification under per-user `java.io.tmpdir`, and can be overridden with `-Dbmo.cache.dir` or `BMO_CACHE_DIR`.
 
 ## License & Corpus Attribution
 

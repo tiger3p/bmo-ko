@@ -45,7 +45,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 - `Analyzer` is `Send + Sync + Clone` and shares zero-copy `mmap` backing buffers safely across threads and async runtimes (Tokio).
 - Built-in workspace pooling caps off-heap workspace memory to `max(8, 4 * cpus)` and deterministically releases all workspaces on drop.
-- For tight single-thread loops, allocate a [`Workspace`] via `az.create_workspace()` and call `az.analyze_with_workspace(&mut ws, ...)`.
+- For zero-allocation hot paths, use `az.analyze_borrowed(text, opt, |tok_ref| ...)` or `az.analyze_borrowed_with_workspace(&mut ws, ...)` (`TokenRef<'_>` borrows `&str` directly from the native workspace without per-token `String` allocation).
+- For buffer reuse and batch processing, use `az.analyze_into(&mut ws, text, opt, &mut out)` and `az.analyze_batch(&texts, opt)`.
 - See `examples/tantivy_bmo.rs` in the [BMO-ko repository](https://github.com/tiger3p/bmo-ko) for a zero-conversion UTF-8 byte-offset Tantivy `Tokenizer` adapter.
 
 ## License & Corpus Attribution

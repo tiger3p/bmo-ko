@@ -2,10 +2,12 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { types } = require("node:util");
 
 const EXPECTED_ABI_VERSION = 1;
 const FLAG_EXACT_OFFSET = 1;
 const FLAG_TYPO_CORRECTED = 2;
+const STREAM_CHUNK_TARGET_BYTES = 256 * 1024;
 
 const DECOMPOUND_MAP = Object.freeze({
   none: 0,
@@ -132,11 +134,11 @@ function parseDecompound(mode) {
     if (mode === 0 || mode === 1 || mode === 2) return mode;
     throw new RangeError(`Invalid decompound mode: ${mode}`);
   }
-  const code = DECOMPOUND_MAP[String(mode).toLowerCase()];
-  if (code === undefined) {
+  const key = String(mode).toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(DECOMPOUND_MAP, key)) {
     throw new RangeError(`Invalid decompound mode: '${mode}' (expected 'none' | 'mixed' | 'discard')`);
   }
-  return code;
+  return DECOMPOUND_MAP[key];
 }
 
 function parseTypoMask(typo) {
@@ -164,17 +166,18 @@ function parseTypoMask(typo) {
   return mask;
 }
 
-function decodePacket(buf, posNames) {
-  const count = buf.readUInt32LE(0);
-  if (count === 0) return [];
+function decodeTokensFrom(buf, startOff, count, byteOffsetBase, posNames) {
   const out = new Array(count);
-  let off = 4;
+  let off = startOff;
+  const nPos = posNames.length;
   for (let i = 0; i < count; i++) {
-    const formLen = buf.readUInt32LE(off);
-    const byteStart = buf.readUInt32LE(off + 4);
-    const byteEnd = buf.readUInt32LE(off + 8);
-    const positionIncrement = buf.readUInt16LE(off + 12);
-    const positionLength = buf.readUInt16LE(off + 14);
+    const formLen = (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+    const byteStart =
+      ((buf[off + 4] | (buf[off + 5] << 8) | (buf[off + 6] << 16) | (buf[off + 7] << 24)) >>> 0) + byteOffsetBase;
+    const byteEnd =
+      ((buf[off + 8] | (buf[off + 9] << 8) | (buf[off + 10] << 16) | (buf[off + 11] << 24)) >>> 0) + byteOffsetBase;
+    const positionIncrement = buf[off + 12] | (buf[off + 13] << 8);
+    const positionLength = buf[off + 14] | (buf[off + 15] << 8);
     const posId = buf[off + 16];
     const flags = buf[off + 17];
     off += 20;
@@ -182,7 +185,7 @@ function decodePacket(buf, posNames) {
     off += formLen;
     out[i] = {
       form,
-      pos: posId < posNames.length ? posNames[posId] : "UNK",
+      pos: posId < nPos ? posNames[posId] : "UNK",
       byteStart,
       byteEnd,
       positionIncrement,
@@ -191,7 +194,76 @@ function decodePacket(buf, posNames) {
       typoCorrected: (flags & FLAG_TYPO_CORRECTED) !== 0,
     };
   }
-  return out;
+  return { tokens: out, nextOff: off };
+}
+
+function decodePacket(buf, posNames) {
+  const count = (buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24)) >>> 0;
+  if (count === 0) return [];
+  return decodeTokensFrom(buf, 4, count, 0, posNames).tokens;
+}
+
+function decodeBatchPacket(buf, posNames) {
+  const docCount = (buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24)) >>> 0;
+  const results = new Array(docCount);
+  let off = 4;
+  for (let d = 0; d < docCount; d++) {
+    const tokCount = (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+    off += 4;
+    if (tokCount === 0) {
+      results[d] = [];
+    } else {
+      const dec = decodeTokensFrom(buf, off, tokCount, 0, posNames);
+      results[d] = dec.tokens;
+      off = dec.nextOff;
+    }
+  }
+  return results;
+}
+
+function visitPacket(buf, byteOffsetBase, posNames, visitor) {
+  const count = (buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24)) >>> 0;
+  let off = 4;
+  const nPos = posNames.length;
+  for (let i = 0; i < count; i++) {
+    const formLen = (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+    const byteStart =
+      ((buf[off + 4] | (buf[off + 5] << 8) | (buf[off + 6] << 16) | (buf[off + 7] << 24)) >>> 0) + byteOffsetBase;
+    const byteEnd =
+      ((buf[off + 8] | (buf[off + 9] << 8) | (buf[off + 10] << 16) | (buf[off + 11] << 24)) >>> 0) + byteOffsetBase;
+    const positionIncrement = buf[off + 12] | (buf[off + 13] << 8);
+    const positionLength = buf[off + 14] | (buf[off + 15] << 8);
+    const posId = buf[off + 16];
+    const flags = buf[off + 17];
+    off += 20;
+    const form = buf.toString("utf8", off, off + formLen);
+    off += formLen;
+    visitor({
+      form,
+      pos: posId < nPos ? posNames[posId] : "UNK",
+      byteStart,
+      byteEnd,
+      positionIncrement,
+      positionLength,
+      exactOffset: (flags & FLAG_EXACT_OFFSET) !== 0,
+      typoCorrected: (flags & FLAG_TYPO_CORRECTED) !== 0,
+    });
+  }
+}
+
+function findStreamChunkEnd(buf, start, total) {
+  if (total - start <= STREAM_CHUNK_TARGET_BYTES) return total;
+  const limit = Math.min(total, start + STREAM_CHUNK_TARGET_BYTES);
+  for (let i = limit - 1; i >= start; i--) {
+    if (buf[i] === 0x0a) return i + 1;
+  }
+  for (let i = limit - 1; i >= start; i--) {
+    const b = buf[i];
+    if (b === 0x20 || b === 0x09 || b === 0x0d) return i + 1;
+  }
+  let end = limit;
+  while (end > start && (buf[end] & 0xc0) === 0x80) end--;
+  return end > start ? end : limit;
 }
 
 class BmoAnalyzer {
@@ -227,8 +299,12 @@ class BmoAnalyzer {
       throw new TypeError("text must be a string or Buffer");
     }
     if (text.length === 0) return [];
-    const decompound = parseDecompound(options.decompound);
-    const typoMask = parseTypoMask(options.typo);
+    const opts = options || {};
+    const decompound = parseDecompound(opts.decompound);
+    const typoMask = parseTypoMask(opts.typo);
+    if (this._closed) {
+      throw new Error("BmoAnalyzer is already closed");
+    }
     const pkt = this._addon.analyzePacket(this._handle, text, decompound, typoMask);
     return decodePacket(pkt, this._posNames);
   }
@@ -237,21 +313,70 @@ class BmoAnalyzer {
     if (this._closed) {
       throw new Error("BmoAnalyzer is already closed");
     }
-    const decompound = parseDecompound(options.decompound);
-    const typoMask = parseTypoMask(options.typo);
-    const out = [];
-    for (const text of texts) {
-      if (typeof text !== "string" && !Buffer.isBuffer(text)) {
-        throw new TypeError("Each item in texts must be a string or Buffer");
-      }
-      if (text.length === 0) {
-        out.push([]);
-      } else {
-        const pkt = this._addon.analyzePacket(this._handle, text, decompound, typoMask);
-        out.push(decodePacket(pkt, this._posNames));
-      }
+    if (!texts || typeof texts[Symbol.iterator] !== "function") {
+      throw new TypeError("texts must be an iterable of strings or Buffers");
     }
-    return out;
+    const opts = options || {};
+    const decompound = parseDecompound(opts.decompound);
+    const typoMask = parseTypoMask(opts.typo);
+    const arr = Array.isArray(texts) && !types.isProxy(texts) ? texts : Array.from(texts);
+    if (this._closed) {
+      throw new Error("BmoAnalyzer is already closed");
+    }
+    if (arr.length === 0) return [];
+    const pkt = this._addon.analyzeBatchPacket(this._handle, arr, decompound, typoMask);
+    return decodeBatchPacket(pkt, this._posNames);
+  }
+
+  async analyzeAsync(text, options = {}) {
+    if (this._closed) {
+      throw new Error("BmoAnalyzer is already closed");
+    }
+    if (typeof text !== "string" && !Buffer.isBuffer(text)) {
+      throw new TypeError("text must be a string or Buffer");
+    }
+    if (text.length === 0) return [];
+    const opts = options || {};
+    const decompound = parseDecompound(opts.decompound);
+    const typoMask = parseTypoMask(opts.typo);
+    if (this._closed) {
+      throw new Error("BmoAnalyzer is already closed");
+    }
+    const pkt = await this._addon.analyzeAsyncPacket(this._handle, text, decompound, typoMask);
+    return decodePacket(pkt, this._posNames);
+  }
+
+  analyzeStreaming(text, options, visitor) {
+    if (typeof options === "function") {
+      visitor = options;
+      options = {};
+    }
+    if (this._closed) {
+      throw new Error("BmoAnalyzer is already closed");
+    }
+    if (typeof visitor !== "function") {
+      throw new TypeError("visitor must be a function");
+    }
+    if (typeof text !== "string" && !Buffer.isBuffer(text)) {
+      throw new TypeError("text must be a string or Buffer");
+    }
+    if (text.length === 0) return;
+    const opts = options || {};
+    const decompound = parseDecompound(opts.decompound);
+    const typoMask = parseTypoMask(opts.typo);
+    const buf = Buffer.isBuffer(text) ? text : Buffer.from(text, "utf8");
+    const total = buf.length;
+    let start = 0;
+    while (start < total) {
+      if (this._closed) {
+        throw new Error("BmoAnalyzer is already closed");
+      }
+      const end = findStreamChunkEnd(buf, start, total);
+      const chunk = start === 0 && end === total ? buf : buf.subarray(start, end);
+      const pkt = this._addon.analyzePacket(this._handle, chunk, decompound, typoMask);
+      visitPacket(pkt, start, this._posNames, visitor);
+      start = end;
+    }
   }
 
   close() {

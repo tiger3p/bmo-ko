@@ -25,6 +25,13 @@ console.log(az.analyze("국민건강보험공단", { decompound: "mixed" }));
 
 // 3. Opt-in runtime typo recovery ("none" | "basic" | "colloquial" | "full")
 console.log(az.analyze("어제 택배 보냇는데 안왓어용", { typo: "full" }));
+
+// 4. Single-trip batch, non-blocking async (libuv worker pool), and O(1) streaming
+const batch = az.analyzeBatch(["첫 번째 문장", "두 번째 문장"]);
+const asyncTokens = await az.analyzeAsync("대용량 문서를 이벤트 루프 블로킹 없이 분석");
+az.analyzeStreaming("대용량 스트리밍 텍스트...", (tok) => {
+  /* handle token with O(1) memory */
+});
 ```
 
 ### Runtime User Dictionary

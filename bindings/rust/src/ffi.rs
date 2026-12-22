@@ -2,9 +2,10 @@
 
 use crate::BmoError;
 use libloading::Library;
+use std::collections::HashMap;
 use std::ffi::{c_char, c_void, CStr};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub(crate) const EXPECTED_ABI_VERSION: u32 = 1;
 pub(crate) const FLAG_EXACT_OFFSET: u8 = 1;
@@ -52,9 +53,65 @@ pub(crate) struct BmoTokenRaw {
     pub _reserved: [u8; 2],
 }
 
+pub(crate) fn intern_pos_tag(s: &str) -> &'static str {
+    match s {
+        "PAD" => "PAD",
+        "NNG" => "NNG",
+        "NNP" => "NNP",
+        "NNB" => "NNB",
+        "NP" => "NP",
+        "NR" => "NR",
+        "VV" => "VV",
+        "VA" => "VA",
+        "VX" => "VX",
+        "VCP" => "VCP",
+        "VCN" => "VCN",
+        "MM" => "MM",
+        "MAG" => "MAG",
+        "MAJ" => "MAJ",
+        "IC" => "IC",
+        "JKS" => "JKS",
+        "JKC" => "JKC",
+        "JKG" => "JKG",
+        "JKO" => "JKO",
+        "JKB" => "JKB",
+        "JKV" => "JKV",
+        "JKQ" => "JKQ",
+        "JX" => "JX",
+        "JC" => "JC",
+        "EP" => "EP",
+        "EF" => "EF",
+        "EC" => "EC",
+        "ETN" => "ETN",
+        "ETM" => "ETM",
+        "XPN" => "XPN",
+        "XSN" => "XSN",
+        "XSV" => "XSV",
+        "XSA" => "XSA",
+        "XR" => "XR",
+        "SF" => "SF",
+        "SE" => "SE",
+        "SSO" => "SSO",
+        "SSC" => "SSC",
+        "SC" => "SC",
+        "SY" => "SY",
+        "SL" => "SL",
+        "SH" => "SH",
+        "SN" => "SN",
+        "OTHER" => "OTHER",
+        "BOS" => "BOS",
+        "EOS" => "EOS",
+        "SP" => "SP",
+        "SS" => "SS",
+        "SO" => "SO",
+        "SW" => "SW",
+        other => Box::leak(other.to_owned().into_boxed_str()),
+    }
+}
+
 pub(crate) struct NativeLib {
     _lib: Library,
-    pub options_default: unsafe extern "C" fn() -> BmoOptionsRaw,
+    pub default_options: BmoOptionsRaw,
     pub analyzer_open_bytes: unsafe extern "C" fn(
         *const u8,
         usize,
@@ -82,7 +139,7 @@ pub(crate) struct NativeLib {
         *mut *const BmoTokenRaw,
         *mut usize,
     ) -> i32,
-    pub pos_names: Vec<String>,
+    pub pos_names: [&'static str; 64],
 }
 
 // SAFETY: All function pointers inside `NativeLib` are stateless C ABI entrypoints
@@ -90,19 +147,33 @@ pub(crate) struct NativeLib {
 unsafe impl Send for NativeLib {}
 unsafe impl Sync for NativeLib {}
 
-static GLOBAL_LIB: OnceLock<Arc<NativeLib>> = OnceLock::new();
+static GLOBAL_LIB: Mutex<Option<Arc<NativeLib>>> = Mutex::new(None);
+static EXPLICIT_LIBS: OnceLock<Mutex<HashMap<PathBuf, Arc<NativeLib>>>> = OnceLock::new();
 
 pub(crate) fn load_default_lib() -> Result<Arc<NativeLib>, BmoError> {
-    if let Some(lib) = GLOBAL_LIB.get() {
+    let mut guard = GLOBAL_LIB
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(lib) = guard.as_ref() {
         return Ok(Arc::clone(lib));
     }
     let loaded = Arc::new(load_lib_from_candidates(None)?);
-    let _ = GLOBAL_LIB.set(Arc::clone(&loaded));
+    *guard = Some(Arc::clone(&loaded));
     Ok(loaded)
 }
 
 pub(crate) fn load_explicit_lib(path: &Path) -> Result<Arc<NativeLib>, BmoError> {
-    Ok(Arc::new(load_lib_from_candidates(Some(path))?))
+    let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let map_lock = EXPLICIT_LIBS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut map = map_lock
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(existing) = map.get(&key) {
+        return Ok(Arc::clone(existing));
+    }
+    let loaded = Arc::new(load_lib_from_candidates(Some(&key))?);
+    map.insert(key, Arc::clone(&loaded));
+    Ok(loaded)
 }
 
 fn default_lib_filename() -> &'static str {
@@ -177,24 +248,25 @@ fn resolve_symbols(lib: Library) -> Result<NativeLib, BmoError> {
         b"bmo_pos_name\0",
         unsafe extern "C" fn(u8, *mut usize) -> *const c_char
     );
-    let mut pos_names = Vec::with_capacity(64);
+    let mut pos_names: [&'static str; 64] = ["UNK"; 64];
     for id in 0u8..64u8 {
         let mut len: usize = 0;
         // SAFETY: `bmo_pos_name` returns a static NUL-terminated ASCII POS tag or NULL.
         let ptr = unsafe { pos_name(id, &mut len) };
-        if ptr.is_null() {
-            pos_names.push("UNK".to_string());
-        } else {
+        if !ptr.is_null() {
             // SAFETY: Valid NUL-terminated static UTF-8 string.
-            let s = unsafe { CStr::from_ptr(ptr) }
-                .to_string_lossy()
-                .into_owned();
-            pos_names.push(s);
+            if let Ok(s) = unsafe { CStr::from_ptr(ptr) }.to_str() {
+                pos_names[id as usize] = intern_pos_tag(s);
+            }
         }
     }
 
+    let options_default_fn = sym!(b"bmo_options_default\0", unsafe extern "C" fn() -> BmoOptionsRaw);
+    // SAFETY: Pure value constructor returning default `bmo_options_t`.
+    let default_options = unsafe { options_default_fn() };
+
     Ok(NativeLib {
-        options_default: sym!(b"bmo_options_default\0", unsafe extern "C" fn() -> BmoOptionsRaw),
+        default_options,
         analyzer_open_bytes: sym!(
             b"bmo_analyzer_open_bytes\0",
             unsafe extern "C" fn(

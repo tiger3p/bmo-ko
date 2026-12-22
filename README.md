@@ -78,7 +78,7 @@ printf '어제 택배 보냇는데 아직도 안왓어용 너어무 늦당\n' | 
 
 ### 2. Python (`pip install bmo-ko`)
 
-PyPI 패키지에 플랫폼별 `libbmo` 바이너리와 사전·모델(`bmo-ko-models`)이 포함되어 있어 바로 설치해 사용할 수 있습니다(표준 라이브러리만 사용, Python `>= 3.10`). `Analyzer` 인스턴스 하나는 불변이므로 여러 스레드에서 공유할 수 있으며, 내부적으로 스레드별 `Workspace`를 재사용합니다.
+PyPI 패키지에 CPython 3.10+ Stable ABI(`abi3`) 네이티브 확장(GIL 완전 해제)과 `libbmo` 및 사전·모델(`bmo-ko-models`)이 포함되어 있어 바로 설치해 사용할 수 있습니다(서드파티 Python 의존성 0개, Python `>= 3.10`). `Analyzer` 인스턴스 하나는 불변이므로 여러 스레드에서 공유할 수 있으며, `analyze_batch(..., num_threads=...)`로 네이티브 멀티스레드 일괄 분석과 `analyze_streaming(...)`으로 대용량 O(1) 메모리 스트리밍 분석을 지원합니다.
 
 ```bash
 pip install bmo-ko
@@ -102,17 +102,17 @@ with Analyzer() as az:
 
 사용자 사전이나 별도 모델 경로를 지정하려면 `Analyzer(model_dir="./models", user_dict="examples/sample_user_dict.tsv")`처럼 전달합니다.
 
-- 주요 메서드: `analyze(text, decompound="none", typo="none", workspace=None)`, `analyze_batch(texts, decompound="none", typo="none")`, `UserDict(tsv, from_text=False)`
+- 주요 메서드: `analyze(text, decompound="none", typo="none")`, `analyze_batch(texts, decompound="none", typo="none", num_threads=1)`, `analyze_streaming(text, callback, decompound="none", typo="none")`, `UserDict(tsv, from_text=False)`
 - `Token` 필드: `form`, `pos`, `byte_start`, `byte_end`, `position_increment`, `position_length`, `exact_offset`, `typo_corrected` ([상세 명세](docs/API.md#3-python-sdk-pip-install-bmo-ko--bindingspythonbmo))
 
 ### 3. Java / Kotlin (Maven Central, Java 11+)
 
-Maven Central(`io.github.tiger3p:bmo-ko:0.1.2`)에 4개 플랫폼 JNI 네이티브 라이브러리(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`)와 사전·모델(`io.github.tiger3p:bmo-ko-models:0.1.2`)이 포함되어 있어 의존성 1줄로 바로 사용할 수 있습니다. `BmoAnalyzer` 인스턴스 하나는 불변이므로 플랫폼 스레드와 Java 21+ 가상 스레드(Virtual Thread) 환경에서 안전하게 공유할 수 있으며, 내부적으로 유한 오브젝트 풀로 네이티브 워크스페이스를 재사용합니다.
+Maven Central(`io.github.tiger3p:bmo-ko:0.1.3`)에 4개 플랫폼 JNI 네이티브 라이브러리(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`)와 사전·모델(`io.github.tiger3p:bmo-ko-models:0.1.2`)이 포함되어 있어 의존성 1줄로 바로 사용할 수 있습니다. `BmoAnalyzer` 인스턴스 하나는 불변이므로 플랫폼 스레드와 Java 21+ 가상 스레드(Virtual Thread) 환경에서 안전하게 공유할 수 있으며, 내부적으로 유한 오브젝트 풀로 네이티브 워크스페이스를 재사용합니다.
 
 ```kotlin
 // Gradle (Kotlin DSL)
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.2")
+    implementation("io.github.tiger3p:bmo-ko:0.1.3")
 }
 ```
 
@@ -121,7 +121,7 @@ dependencies {
 <dependency>
   <groupId>io.github.tiger3p</groupId>
   <artifactId>bmo-ko</artifactId>
-  <version>0.1.2</version>
+  <version>0.1.3</version>
 </dependency>
 ```
 
@@ -141,7 +141,7 @@ try (BmoAnalyzer az = BmoAnalyzer.open()) {
 }
 ```
 
-- 주요 클래스: `BmoAnalyzer`, `BmoToken`, `BmoUserDict`, `DecompoundMode`, `TypoMode`, `BmoException` ([상세 명세](docs/API.md#4-java--kotlin-sdk-maven-central--bindingsjava))
+- 주요 클래스·메서드: `BmoAnalyzer` (`analyze`, `analyzeUtf8`, `analyzeBatch`, `analyzeStreaming`), `BmoToken`, `BmoUserDict`, `DecompoundMode`, `TypoMode`, `BmoException` ([상세 명세](docs/API.md#4-java--kotlin-sdk-maven-central--bindingsjava))
 
 ### 4. Node.js / TypeScript (`npm install bmo-ko`)
 
@@ -160,7 +160,7 @@ az.analyze("국민건강보험공단", { decompound: "mixed" });
 az.analyze("너어무 좋당 안됀다", { typo: "full" });
 ```
 
-- 상세 명세: [`docs/API.md`](docs/API.md#5-nodejs--typescript-sdk-bindingsnode) · 검색 예제: Orama([`examples/ts_orama_example.mjs`](examples/ts_orama_example.mjs)), MiniSearch([`examples/ts_minisearch_example.mjs`](examples/ts_minisearch_example.mjs))
+- 주요 메서드: `analyze`, `analyzeBatch` (단일 N-API 왕복), `analyzeAsync` (libuv 워커풀 논블로킹), `analyzeStreaming` (O(1) 메모리 스트리밍) · 상세 명세: [`docs/API.md`](docs/API.md#5-nodejs--typescript-sdk-bindingsnode) · 검색 예제: Orama([`examples/ts_orama_example.mjs`](examples/ts_orama_example.mjs)), MiniSearch([`examples/ts_minisearch_example.mjs`](examples/ts_minisearch_example.mjs))
 
 ### 5. Rust (`cargo add bmo-ko`)
 
@@ -181,7 +181,7 @@ let fixed = az.analyze_with_options(
 )?;
 ```
 
-- 상세 명세: [`docs/API.md`](docs/API.md#6-rust-sdk-bindingsrust) · Tantivy 어댑터 예제: [`examples/tantivy_bmo.rs`](examples/tantivy_bmo.rs)
+- 주요 메서드: `analyze`, `analyze_borrowed` (제로-할당 `TokenRef`), `analyze_into`, `analyze_batch` · 상세 명세: [`docs/API.md`](docs/API.md#6-rust-sdk-bindingsrust) · Tantivy 어댑터 예제: [`examples/tantivy_bmo.rs`](examples/tantivy_bmo.rs)
 - 전체 검색·RAG 통합 가이드: LangChain BM25 · Apache Lucene · Orama · MiniSearch · Tantivy ([`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md))
 
 ### 6. C ABI (`include/bmo.h`) 및 Zig (`bindings/zig/bmo_c.zig`)
@@ -266,7 +266,7 @@ UTF-8 TSV 형식(`표층형<TAB>품사[<TAB>가중치[<TAB>불규칙클래스]]`
 .
 ├── include/bmo.h             # C ABI 헤더
 ├── bindings/
-│   ├── python/               # Python ctypes 바인딩 (PyPI: bmo-ko)
+│   ├── python/               # Python CPython 3.10+ abi3 네이티브 확장 & ctypes 바인딩 (PyPI: bmo-ko)
 │   ├── java/                 # Java 11+ / Kotlin JNI 바인딩 (Maven Central)
 │   ├── node/                 # Node.js 18+ / TypeScript N-API 바인딩 (ESM/CJS)
 │   ├── rust/                 # Rust C ABI 바인딩 (mmap + bounded workspace pool)

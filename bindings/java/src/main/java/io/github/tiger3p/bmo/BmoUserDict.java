@@ -5,17 +5,19 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * Immutable compiled runtime user dictionary (thread-safe, shareable across analyzers).
- * Keep alive until every {@link BmoAnalyzer} referencing it has been closed.
+ * Each attached {@link BmoAnalyzer} retains an internal native reference so closing this object
+ * early remains memory-safe, though attaching a closed dictionary to a new analyzer fails.
  */
 public final class BmoUserDict implements AutoCloseable {
-    private final AtomicLong handle;
+    private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+    private long handle;
 
     private BmoUserDict(long nativeHandle) {
-        this.handle = new AtomicLong(nativeHandle);
+        this.handle = nativeHandle;
     }
 
     /**
@@ -44,25 +46,40 @@ public final class BmoUserDict implements AutoCloseable {
     private static BmoUserDict fromTsvBytes(byte[] raw) {
         NativeBridge.ensureLoaded();
         long h = NativeBridge.openUserDict(raw);
-        if (h <= 0) {
+        if (NativeBridge.isErrorHandle(h)) {
             throw new BmoException((int) h, "Failed to compile user dictionary TSV");
         }
         return new BmoUserDict(h);
     }
 
-    long nativeHandle() {
-        long h = handle.get();
-        if (h <= 0) {
-            throw new IllegalStateException("BmoUserDict is already closed");
+    /**
+     * Atomically attaches this user dictionary to {@code baseHandle} while holding the read lock
+     * so concurrent {@link #close()} cannot release the native handle before {@code incRef()} runs.
+     */
+    long attachToAnalyzer(long baseHandle) {
+        lock.readLock().lock();
+        try {
+            if (NativeBridge.isErrorHandle(handle)) {
+                throw new IllegalStateException("BmoUserDict is already closed");
+            }
+            return NativeBridge.withUserDict(baseHandle, handle);
+        } finally {
+            lock.readLock().unlock();
         }
-        return h;
     }
 
     @Override
     public void close() {
-        long h = handle.getAndSet(0L);
-        if (h > 0) {
+        lock.writeLock().lock();
+        try {
+            long h = handle;
+            if (NativeBridge.isErrorHandle(h)) {
+                return;
+            }
+            handle = 0L;
             NativeBridge.destroyUserDict(h);
+        } finally {
+            lock.writeLock().unlock();
         }
     }
 }
