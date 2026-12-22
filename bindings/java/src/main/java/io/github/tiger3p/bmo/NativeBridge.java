@@ -25,7 +25,7 @@ import java.util.Set;
 
 final class NativeBridge {
     static final int EXPECTED_ABI_VERSION = 1;
-    private static final String VERSION = "0.1.3";
+    private static final String VERSION = "0.1.4";
     private static final String MODEL_VERSION = "0.1.2";
     private static final Object LOCK = new Object();
     private static final boolean POSIX_FS =

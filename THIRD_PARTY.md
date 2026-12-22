@@ -33,9 +33,9 @@
 | 문학·서사 텍스트 | [`werty1248/Korean-1930-Novel-Scene-Summarize`](https://huggingface.co/datasets/werty1248/Korean-1930-Novel-Scene-Summarize), [`g0ster/TinyStories-Korean`](https://huggingface.co/datasets/g0ster/TinyStories-Korean) | MIT |
 | 대화·리뷰 텍스트 | [`songys/Chatbot_data`](https://github.com/songys/Chatbot_data), [`e9t/nsmc`](https://github.com/e9t/nsmc) | MIT / CC0-1.0 |
 
-## 4. 평가셋 무오염 검증
+## 4. 학습-평가 데이터 분리
 
-벤치마크에 사용된 전 7종 평가셋(`EXT500`, `KO-GAUNTLET-300`, `WILD-HELL-200`, `CODA-GEN-120`, `DOMAIN-80`, `Kiwi-510`, `KO-HARD-3000`, 총 `4,710`문장)은 학습 데이터와 3중 키(`exact` / `no_space` / `no_punct`) 기준 중복 **`0 / 4,710` (`0.000%`)**으로 완전 분리되어 있습니다([`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)).
+벤치마크에 사용된 7종 평가셋(`EXT500`, `KO-GAUNTLET-300`, `WILD-HELL-200`, `CODA-GEN-120`, `DOMAIN-80`, `Kiwi-510`, `KO-HARD-3000`, 총 `4,710`문장)은 학습 코퍼스와 3중 키(`exact` / `no_space` / `no_punct`)로 대조해 중복 `0 / 4,710`을 확인했습니다([`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)).
 
 ## 5. 사전 빌드 바이너리에 포함된 오픈소스 런타임 고지
 

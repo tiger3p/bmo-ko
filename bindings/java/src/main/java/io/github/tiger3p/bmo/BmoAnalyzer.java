@@ -1,9 +1,15 @@
 package io.github.tiger3p.bmo;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.ref.Reference;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
 import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.CharsetEncoder;
+import java.nio.charset.CoderResult;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -45,7 +51,9 @@ public final class BmoAnalyzer implements AutoCloseable {
     private static final int FLAG_TYPO_CORRECTED = 2;
     private static final byte[] EMPTY_BYTES = new byte[0];
     private static final int STREAM_CHUNK_TARGET_BYTES = 256 * 1024;
+    private static final int STREAM_CHUNK_TARGET_CHARS = 85 * 1024; // <= 255 KiB in worst-case 3B/char UTF-8
     private static final int BATCH_PACK_MAX_BYTES = 32 * 1024 * 1024;
+    private static final int BATCH_PACK_INIT_BYTES = 16 * 1024;
     private static final long MAX_NATIVE_INPUT_BYTES = 256L * 1024L * 1024L;
     private static final int DEFAULT_MAX_WORKSPACE_POOL =
             Math.max(8, Runtime.getRuntime().availableProcessors() * 4);
@@ -270,10 +278,14 @@ public final class BmoAnalyzer implements AutoCloseable {
     }
 
     /**
-     * Streams tokens from arbitrarily large documents (e.g. 10 MB ~ 200+ MB) in bounded chunks so JVM
-     * heap and native buffers stay O(1). Chunks cut on newline boundaries whenever a newline occurs
-     * within the 256 KiB window (preserving 0-diff parity with {@link #analyze}), falling back to
-     * whitespace or UTF-8 character boundaries otherwise.
+     * Streams tokens from large in-memory strings in bounded ~256 KiB UTF-8 chunks without allocating
+     * a full-document {@code byte[]} copy or a full {@code List<BmoToken>}, keeping additional JVM heap
+     * and native workspace memory O(1). Chunks cut on newline boundaries whenever a newline occurs
+     * within the window (preserving 0-diff parity with {@link #analyze}), falling back to whitespace or
+     * UTF-16 surrogate-safe boundaries otherwise.
+     *
+     * <p>For documents that do not even fit in memory as a {@link String}, use
+     * {@link #analyzeStreaming(InputStream, DecompoundMode, TypoMode, TokenVisitor)}.</p>
      *
      * @param text       input text
      * @param decompound compound noun decompounding mode
@@ -286,7 +298,7 @@ public final class BmoAnalyzer implements AutoCloseable {
     }
 
     /**
-     * Streams tokens from arbitrarily large documents using a custom typo bitmask.
+     * Streams tokens from large in-memory strings using a custom typo bitmask with O(1) extra memory.
      */
     public void analyzeStreaming(String text, DecompoundMode decompound, int typoMask, TokenVisitor visitor) {
         Objects.requireNonNull(text, "text");
@@ -302,50 +314,131 @@ public final class BmoAnalyzer implements AutoCloseable {
             return;
         }
 
-        byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
         String[] posNames = NativeBridge.posNames();
+        CharsetEncoder encoder = newUtf8Encoder();
+        int initScratch = (int) Math.min(STREAM_CHUNK_TARGET_BYTES, Math.max(256L, (long) text.length() * 3L));
+        byte[] scratch = new byte[initScratch];
 
-        int start = 0;
-        int total = utf8.length;
-        while (start < total) {
-            int end = findStreamChunkEnd(utf8, start, total);
-            byte[] chunk = (start == 0 && end == total) ? utf8 : java.util.Arrays.copyOfRange(utf8, start, end);
-            byte[] packet;
-            lifecycleLock.readLock().lock();
-            try {
-                if (closed) {
-                    throw new IllegalStateException("BmoAnalyzer is already closed");
-                }
-                long ws = borrowWorkspace();
-                try {
-                    packet = NativeBridge.analyze(activeHandle, ws, chunk, decompound.code(), typoMask);
-                } finally {
-                    releaseWorkspace(ws);
-                }
-            } finally {
-                Reference.reachabilityFence(this);
-                lifecycleLock.readLock().unlock();
+        int cStart = 0;
+        int totalChars = text.length();
+        int byteOffsetBase = 0;
+        while (cStart < totalChars) {
+            int cEnd = findStreamCharChunkEnd(text, cStart, totalChars);
+            byte[] chunk = encodeCharSlice(encoder, text, cStart, cEnd, scratch);
+            int chunkLen = chunk.length;
+            if (chunkLen > scratch.length && chunkLen <= STREAM_CHUNK_TARGET_BYTES) {
+                scratch = new byte[chunkLen];
             }
-            if (packet == null || packet.length < 8) {
-                throw new BmoException(-10, "Native analyze returned an invalid packet");
-            }
-            int status = readIntLE(packet, 0);
-            int count = readIntLE(packet, 4);
-            if (status != 0) {
-                throw new BmoException(status, "Failed to analyze input chunk");
-            }
-            if (count > 0) {
-                // Invoke user callback strictly outside `lifecycleLock` so calling `close()`
-                // inside `visitor` cannot deadlock.
-                visitTokens(packet, 8, count, start, posNames, visitor);
-            }
-            start = end;
+            analyzeChunkAndVisit(chunk, byteOffsetBase, decompound.code(), typoMask, posNames, visitor);
+            byteOffsetBase += chunkLen;
+            cStart = cEnd;
         }
     }
 
     /**
-     * Analyzes a batch of texts in a single JNI round-trip (per 32 MiB chunk) while holding a single
-     * pooled workspace and read lock, eliminating per-sentence JNI and synchronization overhead.
+     * Streams tokens directly from a UTF-8 {@link InputStream} in bounded 256 KiB chunks so even
+     * multi-hundred-megabyte files can be analyzed with true O(1) JVM heap and native memory.
+     * Byte offsets passed to {@code visitor} are cumulative UTF-8 offsets within the {@code int} range.
+     *
+     * @param utf8In     UTF-8 input stream (caller retains close responsibility)
+     * @param decompound compound noun decompounding mode
+     * @param typo       opt-in runtime typo recovery preset
+     * @param visitor    callback receiving each token in stream order
+     * @throws IOException if reading from {@code utf8In} fails
+     */
+    public void analyzeStreaming(InputStream utf8In, DecompoundMode decompound, TypoMode typo, TokenVisitor visitor)
+            throws IOException {
+        Objects.requireNonNull(typo, "typo");
+        analyzeStreaming(utf8In, decompound, typo.mask(), visitor);
+    }
+
+    /**
+     * Streams tokens directly from a UTF-8 {@link InputStream} using a custom typo bitmask.
+     */
+    public void analyzeStreaming(InputStream utf8In, DecompoundMode decompound, int typoMask, TokenVisitor visitor)
+            throws IOException {
+        Objects.requireNonNull(utf8In, "utf8In");
+        Objects.requireNonNull(decompound, "decompound");
+        Objects.requireNonNull(visitor, "visitor");
+        if (typoMask < 0 || typoMask > 0x0F) {
+            throw new IllegalArgumentException("Invalid typo bitmask: " + typoMask);
+        }
+        if (closed) {
+            throw new IllegalStateException("BmoAnalyzer is already closed");
+        }
+
+        String[] posNames = NativeBridge.posNames();
+        byte[] buf = new byte[STREAM_CHUNK_TARGET_BYTES];
+        int buffered = 0;
+        int byteOffsetBase = 0;
+        boolean eof = false;
+
+        while (true) {
+            while (!eof && buffered < buf.length) {
+                int r = utf8In.read(buf, buffered, buf.length - buffered);
+                if (r < 0) {
+                    eof = true;
+                } else if (r > 0) {
+                    buffered += r;
+                }
+            }
+            if (buffered == 0) {
+                break;
+            }
+            int cut = eof ? buffered : findStreamBufferCut(buf, buffered);
+            byte[] chunk = (cut == buf.length) ? buf : java.util.Arrays.copyOf(buf, cut);
+            analyzeChunkAndVisit(chunk, byteOffsetBase, decompound.code(), typoMask, posNames, visitor);
+            byteOffsetBase += cut;
+            int rem = buffered - cut;
+            if (rem > 0) {
+                System.arraycopy(buf, cut, buf, 0, rem);
+            }
+            buffered = rem;
+        }
+    }
+
+    private void analyzeChunkAndVisit(
+            byte[] chunk,
+            int byteOffsetBase,
+            int decompoundCode,
+            int typoMask,
+            String[] posNames,
+            TokenVisitor visitor) {
+        byte[] packet;
+        lifecycleLock.readLock().lock();
+        try {
+            if (closed) {
+                throw new IllegalStateException("BmoAnalyzer is already closed");
+            }
+            long ws = borrowWorkspace();
+            try {
+                packet = NativeBridge.analyze(activeHandle, ws, chunk, decompoundCode, typoMask);
+            } finally {
+                releaseWorkspace(ws);
+            }
+        } finally {
+            Reference.reachabilityFence(this);
+            lifecycleLock.readLock().unlock();
+        }
+        if (packet == null || packet.length < 8) {
+            throw new BmoException(-10, "Native analyze returned an invalid packet");
+        }
+        int status = readIntLE(packet, 0);
+        int count = readIntLE(packet, 4);
+        if (status != 0) {
+            throw new BmoException(status, "Failed to analyze input chunk");
+        }
+        if (count > 0) {
+            // Invoke user callback strictly outside `lifecycleLock` so calling `close()`
+            // inside `visitor` cannot deadlock.
+            visitTokens(packet, 8, count, byteOffsetBase, posNames, visitor);
+        }
+    }
+
+    /**
+     * Analyzes a batch of texts in single-pass 32 MiB JNI chunks while holding a single pooled
+     * workspace and read lock. Strings are UTF-8 encoded directly into the chunk packing buffer via
+     * {@link CharsetEncoder} without allocating an intermediate {@code byte[][]} array for the full batch.
      *
      * @param texts      input texts
      * @param decompound compound noun decompounding mode
@@ -360,7 +453,7 @@ public final class BmoAnalyzer implements AutoCloseable {
     }
 
     /**
-     * Analyzes a batch of texts in a single JNI round-trip using a custom typo bitmask.
+     * Analyzes a batch of texts in single-pass 32 MiB JNI chunks using a custom typo bitmask.
      */
     public List<List<BmoToken>> analyzeBatch(List<String> texts, DecompoundMode decompound, int typoMask) {
         Objects.requireNonNull(texts, "texts");
@@ -375,15 +468,16 @@ public final class BmoAnalyzer implements AutoCloseable {
         if (n == 0) {
             return Collections.emptyList();
         }
-
-        byte[][] encoded = new byte[n][];
+        // Validate non-null entries up front so contract errors report deterministically before native work.
         for (int i = 0; i < n; i++) {
-            String s = Objects.requireNonNull(texts.get(i), "texts[" + i + "]");
-            encoded[i] = s.isEmpty() ? EMPTY_BYTES : s.getBytes(StandardCharsets.UTF_8);
+            Objects.requireNonNull(texts.get(i), "texts[" + i + "]");
         }
 
         String[] posNames = NativeBridge.posNames();
         List<List<BmoToken>> out = new ArrayList<>(n);
+        CharsetEncoder encoder = newUtf8Encoder();
+        int initPack = (int) Math.min(BATCH_PACK_MAX_BYTES, Math.max(BATCH_PACK_INIT_BYTES, (long) n * 96L));
+        byte[] packBuf = new byte[initPack];
 
         lifecycleLock.readLock().lock();
         try {
@@ -394,56 +488,77 @@ public final class BmoAnalyzer implements AutoCloseable {
             try {
                 int idx = 0;
                 while (idx < n) {
-                    if ((long) encoded[idx].length > MAX_NATIVE_INPUT_BYTES) {
-                        throw new BmoException(-9, "Input exceeds 256 MiB limit");
-                    }
-                    if (4L + encoded[idx].length > MAX_NATIVE_INPUT_BYTES) {
-                        byte[] singlePkt = NativeBridge.analyze(
-                                activeHandle, ws, encoded[idx], decompound.code(), typoMask);
-                        if (singlePkt == null || singlePkt.length < 8) {
-                            throw new BmoException(-10, "Native analyze returned an invalid packet");
-                        }
-                        int status = readIntLE(singlePkt, 0);
-                        int tokCount = readIntLE(singlePkt, 4);
-                        if (status != 0) {
-                            throw new BmoException(status, "Failed to analyze batch element");
-                        }
-                        if (tokCount == 0) {
-                            out.add(Collections.emptyList());
-                        } else {
-                            List<BmoToken> docToks = new ArrayList<>(tokCount);
-                            decodeTokens(singlePkt, 8, tokCount, 0, posNames, docToks);
-                            out.add(Collections.unmodifiableList(docToks));
-                        }
-                        idx++;
-                        continue;
-                    }
-                    int batchStart = idx;
-                    long packSizeLong = 0;
+                    int packOff = 0;
+                    int batchCount = 0;
                     while (idx < n) {
-                        long entrySize = 4L + encoded[idx].length;
-                        if (entrySize > MAX_NATIVE_INPUT_BYTES) {
+                        String s = texts.get(idx);
+                        if (s.isEmpty()) {
+                            if (packOff + 4 > packBuf.length) {
+                                if (packOff + 4 <= BATCH_PACK_MAX_BYTES) {
+                                    packBuf = growPackBuf(packBuf, packOff + 4);
+                                } else {
+                                    break;
+                                }
+                            }
+                            writeIntLE(packBuf, packOff, 0);
+                            packOff += 4;
+                            batchCount++;
+                            idx++;
+                            continue;
+                        }
+
+                        // Reserve 4-byte length prefix, then encode UTF-8 directly into `packBuf` (single copy).
+                        long worstEntryBytes = 4L + (long) s.length() * 3L;
+                        if (batchCount == 0 && worstEntryBytes > BATCH_PACK_MAX_BYTES) {
+                            byte[] singleUtf8 = s.getBytes(StandardCharsets.UTF_8);
+                            if ((long) singleUtf8.length > MAX_NATIVE_INPUT_BYTES) {
+                                throw new BmoException(-9, "Input exceeds 256 MiB limit");
+                            }
+                            out.add(analyzeSingleInBatch(ws, singleUtf8, decompound.code(), typoMask, posNames));
+                            idx++;
                             break;
                         }
-                        if (idx > batchStart && packSizeLong + entrySize > BATCH_PACK_MAX_BYTES) {
+
+                        if (packOff + 4 > packBuf.length) {
+                            if (batchCount > 0 && packOff + 4 > BATCH_PACK_MAX_BYTES) {
+                                break;
+                            }
+                            packBuf = growPackBuf(packBuf, packOff + 4);
+                        }
+
+                        int written = tryEncodeInto(encoder, s, packBuf, packOff + 4);
+                        if (written < 0) {
+                            // Did not fit in current `packBuf`. Grow up to BATCH_PACK_MAX_BYTES if possible.
+                            int targetCap = (int) Math.min(BATCH_PACK_MAX_BYTES, (long) packOff + worstEntryBytes);
+                            if (targetCap > packBuf.length) {
+                                packBuf = growPackBuf(packBuf, targetCap);
+                                written = tryEncodeInto(encoder, s, packBuf, packOff + 4);
+                            }
+                        }
+                        if (written < 0) {
+                            if (batchCount > 0) {
+                                // Flush current packed chunk first, then retry this string in next chunk.
+                                break;
+                            }
+                            // Single string exceeded 32 MiB packed buffer: analyze directly via single-doc JNI.
+                            byte[] singleUtf8 = s.getBytes(StandardCharsets.UTF_8);
+                            if ((long) singleUtf8.length > MAX_NATIVE_INPUT_BYTES) {
+                                throw new BmoException(-9, "Input exceeds 256 MiB limit");
+                            }
+                            out.add(analyzeSingleInBatch(ws, singleUtf8, decompound.code(), typoMask, posNames));
+                            idx++;
                             break;
                         }
-                        packSizeLong += entrySize;
+                        writeIntLE(packBuf, packOff, written);
+                        packOff += 4 + written;
+                        batchCount++;
                         idx++;
-                    }
-                    int batchCount = idx - batchStart;
-                    byte[] packed = new byte[(int) packSizeLong];
-                    int off = 0;
-                    for (int k = batchStart; k < idx; k++) {
-                        byte[] b = encoded[k];
-                        writeIntLE(packed, off, b.length);
-                        off += 4;
-                        if (b.length > 0) {
-                            System.arraycopy(b, 0, packed, off, b.length);
-                            off += b.length;
-                        }
                     }
 
+                    if (batchCount == 0) {
+                        continue;
+                    }
+                    byte[] packed = (packOff == packBuf.length) ? packBuf : java.util.Arrays.copyOf(packBuf, packOff);
                     byte[] packet = NativeBridge.analyzeBatch(activeHandle, ws, packed, batchCount, decompound.code(), typoMask);
                     if (packet == null || packet.length < 8) {
                         throw new BmoException(-10, "Native analyzeBatch returned an invalid packet");
@@ -477,30 +592,129 @@ public final class BmoAnalyzer implements AutoCloseable {
         return out;
     }
 
-    private static int findStreamChunkEnd(byte[] utf8, int start, int total) {
-        if (total - start <= STREAM_CHUNK_TARGET_BYTES) {
+    private List<BmoToken> analyzeSingleInBatch(
+            long ws, byte[] utf8, int decompoundCode, int typoMask, String[] posNames) {
+        byte[] singlePkt = NativeBridge.analyze(activeHandle, ws, utf8, decompoundCode, typoMask);
+        if (singlePkt == null || singlePkt.length < 8) {
+            throw new BmoException(-10, "Native analyze returned an invalid packet");
+        }
+        int status = readIntLE(singlePkt, 0);
+        int tokCount = readIntLE(singlePkt, 4);
+        if (status != 0) {
+            throw new BmoException(status, "Failed to analyze batch element");
+        }
+        if (tokCount == 0) {
+            return Collections.emptyList();
+        }
+        List<BmoToken> docToks = new ArrayList<>(tokCount);
+        decodeTokens(singlePkt, 8, tokCount, 0, posNames, docToks);
+        return Collections.unmodifiableList(docToks);
+    }
+
+    private static CharsetEncoder newUtf8Encoder() {
+        return StandardCharsets.UTF_8.newEncoder()
+                .onMalformedInput(CodingErrorAction.REPLACE)
+                .onUnmappableCharacter(CodingErrorAction.REPLACE);
+    }
+
+    private static byte[] growPackBuf(byte[] buf, int minNeeded) {
+        int capped = Math.min(BATCH_PACK_MAX_BYTES, Math.max(minNeeded, buf.length * 2));
+        if (capped <= buf.length) {
+            return buf;
+        }
+        return java.util.Arrays.copyOf(buf, capped);
+    }
+
+    private static int tryEncodeInto(CharsetEncoder encoder, String s, byte[] dst, int dstOff) {
+        encoder.reset();
+        CharBuffer in = CharBuffer.wrap(s);
+        ByteBuffer out = ByteBuffer.wrap(dst, dstOff, dst.length - dstOff);
+        CoderResult cr = encoder.encode(in, out, true);
+        if (cr.isUnderflow()) {
+            cr = encoder.flush(out);
+        }
+        if (cr.isOverflow()) {
+            return -1;
+        }
+        return out.position() - dstOff;
+    }
+
+    private static byte[] encodeCharSlice(CharsetEncoder encoder, String text, int cStart, int cEnd, byte[] scratch) {
+        encoder.reset();
+        CharBuffer in = CharBuffer.wrap(text, cStart, cEnd);
+        int maxBytes = (cEnd - cStart) * 3;
+        byte[] buf = (maxBytes <= scratch.length) ? scratch : new byte[maxBytes];
+        ByteBuffer out = ByteBuffer.wrap(buf);
+        CoderResult cr = encoder.encode(in, out, true);
+        if (cr.isUnderflow()) {
+            cr = encoder.flush(out);
+        }
+        if (cr.isOverflow()) {
+            return text.substring(cStart, cEnd).getBytes(StandardCharsets.UTF_8);
+        }
+        int len = out.position();
+        return (len == buf.length && buf != scratch) ? buf : java.util.Arrays.copyOf(buf, len);
+    }
+
+    private static int findStreamCharChunkEnd(String text, int start, int total) {
+        if (total - start <= STREAM_CHUNK_TARGET_CHARS) {
             return total;
         }
-        int limit = Math.min(total, start + STREAM_CHUNK_TARGET_BYTES);
-        // Prefer cutting right after the latest newline inside the window so chunk boundaries match core 100%.
+        int limit = Math.min(total, start + STREAM_CHUNK_TARGET_CHARS);
         for (int i = limit - 1; i >= start; i--) {
-            if (utf8[i] == '\n') {
+            if (text.charAt(i) == '\n') {
                 return i + 1;
             }
         }
-        // Fallback: latest ASCII whitespace inside the window.
         for (int i = limit - 1; i >= start; i--) {
-            byte b = utf8[i];
+            char c = text.charAt(i);
+            if (c == ' ' || c == '\t' || c == '\r') {
+                return i + 1;
+            }
+        }
+        // Avoid splitting a UTF-16 surrogate pair across chunks.
+        int end = limit;
+        if (end > start + 1 && Character.isHighSurrogate(text.charAt(end - 1))) {
+            end--;
+        }
+        return end;
+    }
+
+    private static int findStreamBufferCut(byte[] buf, int len) {
+        // Prefer cutting right after the latest newline inside the filled buffer.
+        for (int i = len - 1; i >= 0; i--) {
+            if (buf[i] == '\n') {
+                return i + 1;
+            }
+        }
+        // Fallback: latest ASCII whitespace.
+        for (int i = len - 1; i >= 0; i--) {
+            byte b = buf[i];
             if (b == ' ' || b == '\t' || b == '\r') {
                 return i + 1;
             }
         }
-        // Fallback: back up to a valid UTF-8 leading byte boundary.
-        int end = limit;
-        while (end > start && end < total && (utf8[end] & 0xC0) == 0x80) {
-            end--;
+        // Fallback: back up before any trailing incomplete UTF-8 multi-byte sequence,
+        // while keeping a complete multi-byte character intact at `len`.
+        int pos = len;
+        int contCount = 0;
+        while (pos > 0 && contCount < 3 && (buf[pos - 1] & 0xC0) == 0x80) {
+            pos--;
+            contCount++;
         }
-        return (end > start) ? end : limit;
+        if (pos > 0) {
+            int leadIdx = pos - 1;
+            int lead = buf[leadIdx] & 0xFF;
+            int expectedLen = (lead < 0x80) ? 1
+                    : ((lead & 0xE0) == 0xC0) ? 2
+                    : ((lead & 0xF0) == 0xE0) ? 3
+                    : ((lead & 0xF8) == 0xF0) ? 4 : 1;
+            int available = len - leadIdx;
+            if (expectedLen > available && leadIdx > 0) {
+                return leadIdx;
+            }
+        }
+        return len;
     }
 
     private static int decodeTokens(

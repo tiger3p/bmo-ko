@@ -8,6 +8,7 @@ const EXPECTED_ABI_VERSION = 1;
 const FLAG_EXACT_OFFSET = 1;
 const FLAG_TYPO_CORRECTED = 2;
 const STREAM_CHUNK_TARGET_BYTES = 256 * 1024;
+const STREAM_CHUNK_TARGET_CHARS = 85 * 1024; // <= 255 KiB UTF-8 per chunk without full-string Buffer copy
 
 const DECOMPOUND_MAP = Object.freeze({
   none: 0,
@@ -266,6 +267,24 @@ function findStreamChunkEnd(buf, start, total) {
   return end > start ? end : limit;
 }
 
+function findStreamCharChunkEnd(str, start, total) {
+  if (total - start <= STREAM_CHUNK_TARGET_CHARS) return total;
+  const limit = Math.min(total, start + STREAM_CHUNK_TARGET_CHARS);
+  for (let i = limit - 1; i >= start; i--) {
+    if (str.charCodeAt(i) === 0x0a) return i + 1;
+  }
+  for (let i = limit - 1; i >= start; i--) {
+    const c = str.charCodeAt(i);
+    if (c === 0x20 || c === 0x09 || c === 0x0d) return i + 1;
+  }
+  let end = limit;
+  if (end > start + 1) {
+    const last = str.charCodeAt(end - 1);
+    if (last >= 0xd800 && last <= 0xdbff) end--;
+  }
+  return end;
+}
+
 class BmoAnalyzer {
   constructor(addon, handle) {
     this._addon = addon;
@@ -364,18 +383,36 @@ class BmoAnalyzer {
     const opts = options || {};
     const decompound = parseDecompound(opts.decompound);
     const typoMask = parseTypoMask(opts.typo);
-    const buf = Buffer.isBuffer(text) ? text : Buffer.from(text, "utf8");
-    const total = buf.length;
-    let start = 0;
-    while (start < total) {
+    if (Buffer.isBuffer(text)) {
+      const total = text.length;
+      let start = 0;
+      while (start < total) {
+        if (this._closed) {
+          throw new Error("BmoAnalyzer is already closed");
+        }
+        const end = findStreamChunkEnd(text, start, total);
+        const chunk = start === 0 && end === total ? text : text.subarray(start, end);
+        const pkt = this._addon.analyzePacket(this._handle, chunk, decompound, typoMask);
+        visitPacket(pkt, start, this._posNames, visitor);
+        start = end;
+      }
+      return;
+    }
+    // Chunk JS strings directly without allocating a full-document UTF-8 Buffer copy (O(1) extra memory).
+    const totalChars = text.length;
+    let cStart = 0;
+    let byteBase = 0;
+    while (cStart < totalChars) {
       if (this._closed) {
         throw new Error("BmoAnalyzer is already closed");
       }
-      const end = findStreamChunkEnd(buf, start, total);
-      const chunk = start === 0 && end === total ? buf : buf.subarray(start, end);
-      const pkt = this._addon.analyzePacket(this._handle, chunk, decompound, typoMask);
-      visitPacket(pkt, start, this._posNames, visitor);
-      start = end;
+      const cEnd = findStreamCharChunkEnd(text, cStart, totalChars);
+      const chunkStr = cStart === 0 && cEnd === totalChars ? text : text.slice(cStart, cEnd);
+      const chunkBuf = Buffer.from(chunkStr, "utf8");
+      const pkt = this._addon.analyzePacket(this._handle, chunkBuf, decompound, typoMask);
+      visitPacket(pkt, byteBase, this._posNames, visitor);
+      byteBase += chunkBuf.length;
+      cStart = cEnd;
     }
   }
 

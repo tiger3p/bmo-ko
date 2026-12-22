@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import copyreg
 import ctypes
 import importlib.machinery
@@ -509,7 +510,11 @@ class UserDict:
 
 
 class Workspace:
-    """Reusable per-thread scratch workspace."""
+    """Internal reusable scratch workspace for the `ctypes` fallback backend.
+
+    Both the default `abi3` backend and the `ctypes` fallback manage per-thread / pooled native
+    workspaces automatically, so callers do not need to instantiate `Workspace` directly.
+    """
 
     def __init__(self, lib: ctypes.CDLL) -> None:
         self._lib = lib
@@ -547,10 +552,10 @@ class Analyzer:
         self._mod_buf: Optional[_MappedBuffer] = None
         self._base_handle = ctypes.c_void_p()
         self._active_handle = ctypes.c_void_p()
-        self._tls = threading.local()
         self._state_lock = threading.Lock()
         self._in_flight: int = 0
-        self._all_workspaces: List[Workspace] = []
+        self._ws_pool: List[Workspace] = []
+        self._max_ws_pool: int = max(8, (os.cpu_count() or 1) * 4)
         self._ud_ctypes_acquired: bool = False
         self._default_opt: Optional[_CBmoOptions] = None
         self._pos_tags: List[str] = []
@@ -621,25 +626,23 @@ class Analyzer:
         else:
             self._active_handle = self._base_handle
 
-    def _get_workspace(self) -> Workspace:
-        ws = getattr(self._tls, "ws", None)
-        if ws is None:
-            assert self._lib is not None
-            ws = Workspace(self._lib)
-            with self._state_lock:
-                if self._closed:
-                    ws.close()
-                    raise RuntimeError("BMO-ko Analyzer is already closed")
-                self._all_workspaces.append(ws)
-                self._tls.ws = ws
-        return ws
+    def _borrow_workspace(self) -> Workspace:
+        with self._state_lock:
+            if self._ws_pool:
+                return self._ws_pool.pop()
+        assert self._lib is not None
+        return Workspace(self._lib)
+
+    def _release_workspace_locked(self, ws: Workspace) -> None:
+        if self._closed or len(self._ws_pool) >= self._max_ws_pool:
+            ws.close()
+        else:
+            self._ws_pool.append(ws)
 
     def _release_ctypes_resources_locked(self) -> None:
-        for ws in self._all_workspaces:
+        for ws in self._ws_pool:
             ws.close()
-        self._all_workspaces.clear()
-        if getattr(self, "_tls", None) is not None and hasattr(self._tls, "ws"):
-            self._tls.ws = None
+        self._ws_pool.clear()
         if getattr(self, "_active_handle", None) and self._active_handle.value and self._lib is not None:
             if self._active_handle.value != self._base_handle.value:
                 self._lib.bmo_analyzer_destroy(self._active_handle)
@@ -695,9 +698,14 @@ class Analyzer:
             if self._closed:
                 raise RuntimeError("BMO-ko Analyzer is already closed")
             self._in_flight += 1
+        borrowed_ws: Optional[Workspace] = None
         try:
             assert self._lib is not None
-            ws = workspace or self._get_workspace()
+            if workspace is not None:
+                ws = workspace
+            else:
+                borrowed_ws = self._borrow_workspace()
+                ws = borrowed_ws
             raw = text.encode("utf-8")
             opt = _CBmoOptions()
             ctypes.memmove(ctypes.byref(opt), ctypes.byref(self._default_opt), ctypes.sizeof(_CBmoOptions))
@@ -741,6 +749,8 @@ class Analyzer:
             return out
         finally:
             with self._state_lock:
+                if borrowed_ws is not None:
+                    self._release_workspace_locked(borrowed_ws)
                 self._in_flight -= 1
                 if self._closed and self._in_flight == 0:
                     self._release_ctypes_resources_locked()
@@ -768,7 +778,15 @@ class Analyzer:
                 raise RuntimeError("BMO-ko Analyzer is already closed")
             return self._py_ext.analyze_batch(h, texts, dcode, typo_mask, int(num_threads))
 
-        return [self.analyze(t, decompound=decompound, typo=typo) for t in texts]
+        texts_list = list(texts)
+        if not texts_list:
+            return []
+        eff_threads = (os.cpu_count() or 1) if num_threads == 0 else num_threads
+        if eff_threads <= 1 or len(texts_list) <= 1:
+            return [self.analyze(t, decompound=decompound, typo=typo) for t in texts_list]
+        workers = min(eff_threads, len(texts_list))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            return list(ex.map(lambda s: self.analyze(s, decompound=decompound, typo=typo), texts_list))
 
     def analyze_streaming(
         self,
@@ -778,7 +796,7 @@ class Analyzer:
         decompound: str = "none",
         typo: Union[str, int] = "none",
     ) -> None:
-        """Streams tokens from large documents in bounded 256 KiB newline-aligned chunks (O(1) memory)."""
+        """Streams tokens from large documents in bounded ~256 KiB newline-aligned chunks (O(1) extra memory)."""
         if self._closed:
             raise RuntimeError("BMO-ko Analyzer is already closed")
         if not isinstance(text, str):
@@ -799,10 +817,49 @@ class Analyzer:
             self._py_ext.analyze_streaming(h, text, dcode, typo_mask, callback)
             return
 
-        for tok in self.analyze(text, decompound=decompound, typo=typo):
+        # True chunked O(1)-memory streaming for ctypes fallback (64K codepoints <= 256 KiB UTF-8 per chunk).
+        chunk_target = 64 * 1024
+        n_chars = len(text)
+        c_start = 0
+        byte_base = 0
+        while c_start < n_chars:
             if self._closed:
                 raise RuntimeError("BMO-ko Analyzer is already closed")
-            callback(tok)
+            if n_chars - c_start <= chunk_target:
+                c_end = n_chars
+            else:
+                limit = c_start + chunk_target
+                nl = text.rfind("\n", c_start, limit)
+                if nl != -1:
+                    c_end = nl + 1
+                else:
+                    ws_pos = max(text.rfind(" ", c_start, limit), text.rfind("\t", c_start, limit), text.rfind("\r", c_start, limit))
+                    c_end = (ws_pos + 1) if ws_pos != -1 else limit
+            chunk = text[c_start:c_end]
+            chunk_toks = self.analyze(chunk, decompound=decompound, typo=typo)
+            if byte_base == 0:
+                for tok in chunk_toks:
+                    if self._closed:
+                        raise RuntimeError("BMO-ko Analyzer is already closed")
+                    callback(tok)
+            else:
+                for tok in chunk_toks:
+                    if self._closed:
+                        raise RuntimeError("BMO-ko Analyzer is already closed")
+                    callback(
+                        Token(
+                            form=tok.form,
+                            pos=tok.pos,
+                            byte_start=tok.byte_start + byte_base,
+                            byte_end=tok.byte_end + byte_base,
+                            position_increment=tok.position_increment,
+                            position_length=tok.position_length,
+                            exact_offset=tok.exact_offset,
+                            typo_corrected=tok.typo_corrected,
+                        )
+                    )
+            byte_base += len(chunk.encode("utf-8"))
+            c_start = c_end
 
     def close(self) -> None:
         self._closed = True
@@ -827,4 +884,4 @@ class Analyzer:
         self.close()
 
 
-__all__ = ["Analyzer", "UserDict", "Workspace", "Token", "BmoError", "BMO_ABI_VERSION"]
+__all__ = ["Analyzer", "UserDict", "Token", "BmoError", "BMO_ABI_VERSION"]

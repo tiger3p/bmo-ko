@@ -98,7 +98,7 @@ UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무�
 
 ## 3. Python SDK (`pip install bmo-ko` / `bindings/python/bmo`)
 
-CPython 3.10+ Stable ABI(`abi3`) 네이티브 확장(`_bmo_py`, GIL 완전 해제)을 기본으로 실행하며, `lib_path` 명시 시 `ctypes` 백엔드로도 동작합니다. 외부 서드파티 Python 의존성이 없으며, `pip install bmo-ko`로 설치하면 플랫폼별 네이티브 바이너리와 사전·모델 패키지(`bmo-ko-models`)가 함께 설치됩니다.
+CPython 3.10+ Stable ABI(`abi3`) 네이티브 확장(`_bmo_py`, GIL 해제)을 기본으로 실행하며, `lib_path` 명시 시 `ctypes` 백엔드로도 동작합니다. 외부 서드파티 Python 의존성이 없으며, `pip install bmo-ko`로 설치하면 플랫폼별 네이티브 바이너리와 사전·모델 패키지(`bmo-ko-models`)가 함께 설치됩니다.
 
 ### `Analyzer(model_dir=None, *, lib_path=None, user_dict=None)`
 
@@ -115,9 +115,9 @@ CPython 3.10+ Stable ABI(`abi3`) 네이티브 확장(`_bmo_py`, GIL 완전 해�
 
 | 메서드 | 설명 |
 | :--- | :--- |
-| `analyze(text, *, decompound="none", typo="none", workspace=None) -> list[Token]` | 단건 UTF-8 문자열 분석 (`workspace`는 `ctypes` 백엔드 전용) |
-| `analyze_batch(texts, *, decompound="none", typo="none", num_threads=1) -> list[list[Token]]` | 다건 일괄 분석. `num_threads >= 2` 또는 `0`(자동 코어 수) 지정 시 GIL 밖에서 OS 스레드 병렬 실행 |
-| `analyze_streaming(text, callback, *, decompound="none", typo="none") -> None` | 대용량 문서를 256 KiB 개행 경계 청크로 분할해 O(1) 메모리로 `callback(tok)` 스트리밍 호출 |
+| `analyze(text, *, decompound="none", typo="none") -> list[Token]` | 단건 UTF-8 문자열 분석 (내부 유한 워크스페이스 풀 자동 관리) |
+| `analyze_batch(texts, *, decompound="none", typo="none", num_threads=1) -> list[list[Token]]` | 다건 일괄 분석. `num_threads >= 2` 또는 `0`(자동 코어 수) 지정 시 GIL 밖에서 병렬 실행 (`abi3` 네이티브 OS 스레드 / `ctypes` 스레드풀 모두 지원) |
+| `analyze_streaming(text, callback, *, decompound="none", typo="none") -> None` | 대용량 문서를 ~256 KiB 개행 경계 청크로 분할해 O(1) 추가 메모리로 `callback(tok)` 스트리밍 호출 (`abi3`·`ctypes` 모두 지원) |
 
 | 공통 옵션 | 타입 | 기본값 | 설명 |
 | :--- | :--- | :--- | :--- |
@@ -146,7 +146,7 @@ CPython 3.10+ Stable ABI(`abi3`) 네이티브 확장(`_bmo_py`, GIL 완전 해�
 
 ## 4. Java / Kotlin SDK (Maven Central / `bindings/java`)
 
-Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.3`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.2`을 전이 의존성으로 가져옵니다.
+Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.4`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.2`을 전이 의존성으로 가져옵니다.
 
 ### `BmoAnalyzer`
 
@@ -161,8 +161,9 @@ Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의�
 | `analyze(String text, DecompoundMode decompound, TypoMode typo)` | 복합명사 분해 + 오타 복원 프리셋(`NONE`, `BASIC`, `COLLOQUIAL`, `FULL`) 지정 분석 |
 | `analyze(String text, DecompoundMode decompound, int typoMask)` | `TypoMode.FLAG_*` 비트마스크 조합 지정 분석 |
 | `analyzeUtf8(byte[] utf8, DecompoundMode decompound, int typoMask)` | UTF-8 바이트 배열 직접 분석 (`String` 재인코딩 생략) |
-| `analyzeBatch(List<String> texts, DecompoundMode decompound, TypoMode\|int typo)` | 32 MiB 청크 단위 단일 JNI 왕복 일괄 분석 |
-| `analyzeStreaming(String text, DecompoundMode decompound, TypoMode\|int typo, TokenVisitor visitor)` | 대용량 문서를 256 KiB 청크로 O(1) 메모리 콜백 스트리밍 분석 |
+| `analyzeBatch(List<String> texts, DecompoundMode decompound, TypoMode\|int typo)` | 중간 `byte[][]` 할당 없이 32 MiB 패킹 버퍼에 직접 UTF-8 인코딩해 단일 JNI 왕복 일괄 분석 |
+| `analyzeStreaming(String text, DecompoundMode decompound, TypoMode\|int typo, TokenVisitor visitor)` | 대용량 문자열을 통째로 `byte[]` 변환하지 않고 ~256 KiB 청크 단위 인코딩으로 O(1) 추가 메모리 스트리밍 분석 |
+| `analyzeStreaming(InputStream utf8In, DecompoundMode decompound, TypoMode\|int typo, TokenVisitor visitor)` | UTF-8 `InputStream`을 256 KiB 고정 버퍼로 직접 읽어 파일 전체를 메모리에 올리지 않는 O(1) 메모리 스트리밍 분석 |
 | `close()` | 네이티브 분석기 핸들 및 풀링된 워크스페이스 즉시 해제 (`AutoCloseable`, `ReentrantReadWriteLock`으로 진행 중 분석과 경합 방지) |
 
 - 하나의 `BmoAnalyzer` 인스턴스는 불변이며 플랫폼 스레드와 Java 21+ 가상 스레드(Virtual Thread)에서 안전하게 공유할 수 있습니다. 네이티브 워크스페이스는 유한 오브젝트 풀(`ConcurrentLinkedQueue`)로 재사용되며 `close()` 시 결정적으로 해제됩니다.

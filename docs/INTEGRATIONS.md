@@ -14,7 +14,7 @@ BMO-ko는 복합명사 분해(`decompound="mixed"`), 검색 토큰 그래프 메
 pip install bmo-ko langchain-community rank_bm25
 ```
 
-### 핵심 패턴
+### 사용 예시
 
 ```python
 from bmo import Analyzer
@@ -44,7 +44,7 @@ retriever = BM25Retriever.from_documents(
 results = retriever.invoke("어제 택배 보냇는데 배송 조회 안돼용")
 ```
 
-### 실전 팁
+### 참고 사항
 
 - **색인/질의 속도 vs 오타 복원**: 정제된 문서를 대량 색인할 때는 `typo="none"`(기본값, 오버헤드 0%)을 쓰고, 사용자 검색 질의에만 `typo="full"`을 적용하거나(별도 `rank_bm25` 구성 시), 소·중규모 RAG에서는 `BM25Retriever` 단일 `preprocess_func`에 `typo="full"`을 넣어 구어·오타 문서와 질의를 함께 매칭할 수 있습니다.
 - **인스턴스 재사용**: `Analyzer()`는 사전·모델을 `mmap`으로 로드하는 불변 객체이므로 요청마다 새로 열지 말고 싱글턴으로 공유하세요(스레드별 `Workspace` 자동 재사용).
@@ -56,11 +56,11 @@ results = retriever.invoke("어제 택배 보냇는데 배송 조회 안돼용")
 
 실행 가능한 전체 어댑터 및 테스트 예제: [`examples/LuceneBmoAnalyzer.java`](../examples/LuceneBmoAnalyzer.java)
 
-### 의존성 (`io.github.tiger3p:bmo-ko:0.1.3`)
+### 의존성 (`io.github.tiger3p:bmo-ko:0.1.4`)
 
 ```kotlin
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.3")
+    implementation("io.github.tiger3p:bmo-ko:0.1.4")
     implementation("org.apache.lucene:lucene-core:9.12.0") // 프로젝트의 Lucene 9.x / 10.x 버전 사용
 }
 ```
@@ -77,7 +77,7 @@ try (BmoAnalyzer bmo = BmoAnalyzer.open();
 }
 ```
 
-### 어댑터 설계 시 주의사항 (예제에 반영됨)
+### 어댑터 구현 시 참고 사항
 
 1. **UTF-8 바이트 → UTF-16 `char` 오프셋 변환**: BMO-ko는 UTF-8 바이트 오프셋(`byteStart`, `byteEnd`)을 반환하지만 Lucene `OffsetAttribute`는 Java UTF-16 `char` 인덱스를 요구합니다. [`LuceneBmoAnalyzer.java`](../examples/LuceneBmoAnalyzer.java)의 `buildUtf8ByteToCharMap`은 한글(3B → 1 char)과 이모지·서로게이트 페어(4B → 2 chars)까지 정확히 매핑해 `Highlighter` 오프셋 밀림을 방지합니다.
 2. **복합명사 토큰 그래프 보존**: `PositionIncrementAttribute`와 `PositionLengthAttribute`를 그대로 전달하고, 조사·어미·기호 제거는 Lucene의 `FilteringTokenFilter`를 사용해 `DecompoundMode.MIXED` 상태에서도 `PhraseQuery`가 정상 동작합니다.
@@ -119,6 +119,6 @@ export function toSearchTokens(text: string, isQuery = false): string {
 
 실행 가능한 전체 어댑터 및 테스트 예제: [`examples/tantivy_bmo.rs`](../examples/tantivy_bmo.rs)
 
-- **UTF-8 바이트 오프셋 0-cost 직결**: Lucene(UTF-16 `char` 오프셋)과 달리 Tantivy는 UTF-8 바이트 오프셋을 네이티브로 사용하므로, BMO-ko의 `byte_start` / `byte_end`, `position_increment`, `position_length`를 변환 테이블 없이 그대로 `tantivy::tokenizer::Token`에 연결할 수 있습니다.
+- **UTF-8 바이트 오프셋 직접 전달**: Lucene(UTF-16 `char` 오프셋)과 달리 Tantivy는 UTF-8 바이트 오프셋을 그대로 사용하므로, BMO-ko의 `byte_start` / `byte_end`, `position_increment`, `position_length`를 변환 없이 `tantivy::tokenizer::Token`에 넘길 수 있습니다.
 - **멀티스레드·비동기 안전**: `bmo_ko::Analyzer`는 `Send + Sync + Clone`이므로 인덱싱 스레드와 검색 스레드 간에 `clone()`으로 가볍게 공유할 수 있습니다.
 
