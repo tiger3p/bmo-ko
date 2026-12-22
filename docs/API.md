@@ -144,7 +144,7 @@ UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무�
 
 ## 4. Java / Kotlin SDK (Maven Central / `bindings/java`)
 
-Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.1`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.0`을 전이 의존성으로 가져옵니다.
+Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.2`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.2`을 전이 의존성으로 가져옵니다.
 
 ### `BmoAnalyzer`
 

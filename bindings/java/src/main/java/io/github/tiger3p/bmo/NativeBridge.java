@@ -10,8 +10,8 @@ import java.util.Locale;
 
 final class NativeBridge {
     static final int EXPECTED_ABI_VERSION = 1;
-    private static final String VERSION = "0.1.1";
-    private static final String MODEL_VERSION = "0.1.0";
+    private static final String VERSION = "0.1.2";
+    private static final String MODEL_VERSION = "0.1.2";
     private static final Object LOCK = new Object();
     private static volatile boolean loaded = false;
     private static volatile String[] posNames;

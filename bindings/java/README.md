@@ -7,7 +7,7 @@ Fast native Korean morphological analyzer ([BMO-ko](https://github.com/tiger3p/b
 ### Gradle (Kotlin DSL)
 ```kotlin
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.1")
+    implementation("io.github.tiger3p:bmo-ko:0.1.2")
 }
 ```
 
@@ -16,11 +16,11 @@ dependencies {
 <dependency>
   <groupId>io.github.tiger3p</groupId>
   <artifactId>bmo-ko</artifactId>
-  <version>0.1.1</version>
+  <version>0.1.2</version>
 </dependency>
 ```
 
-`bmo-ko` transitively pulls `io.github.tiger3p:bmo-ko-models:0.1.0` containing the lexicon (`bmo_lex.bin`) and model (`bmo_model.bin`).
+`bmo-ko` transitively pulls `io.github.tiger3p:bmo-ko-models:0.1.2` containing the lexicon (`bmo_lex.bin`) and model (`bmo_model.bin`).
 
 ## Quick Start
 
