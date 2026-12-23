@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bmo-ko"
-version = "0.1.6"
+version = "0.1.7"
 description = "Fast native Korean morphological analyzer (CPython 3.10+ abi3 native extension)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 authors = [{ name = "T3P (tiger3p)" }]
-dependencies = ["bmo-ko-models==0.1.6"]
+dependencies = ["bmo-ko-models==0.1.7"]
 keywords = ["korean", "nlp", "morphological-analyzer", "tokenizer", "search"]
 classifiers = [
     "License :: OSI Approved :: Apache Software License",

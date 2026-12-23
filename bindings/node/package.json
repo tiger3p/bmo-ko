@@ -1,6 +1,6 @@
 {
   "name": "bmo-ko",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Fast native Korean morphological analyzer (BMO-ko) for Node.js, Bun, and Deno via N-API",
   "license": "Apache-2.0",
   "author": "T3P <206860190+tiger3p@users.noreply.github.com>",
@@ -51,12 +51,12 @@
     "THIRD_PARTY.md"
   ],
   "dependencies": {
-    "bmo-ko-models": "0.1.6"
+    "bmo-ko-models": "0.1.7"
   },
   "optionalDependencies": {
-    "bmo-ko-darwin-arm64": "0.1.6",
-    "bmo-ko-linux-x64": "0.1.6",
-    "bmo-ko-linux-arm64": "0.1.6",
-    "bmo-ko-win32-x64": "0.1.6"
+    "bmo-ko-darwin-arm64": "0.1.7",
+    "bmo-ko-linux-x64": "0.1.7",
+    "bmo-ko-linux-arm64": "0.1.7",
+    "bmo-ko-win32-x64": "0.1.7"
   }
 }
