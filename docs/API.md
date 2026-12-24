@@ -69,7 +69,7 @@ UTF-8 텍스트 파일로, 빈 줄과 `#`으로 시작하는 주석 줄은 무�
 | :--- | :---: | :---: | :--- |
 | `표층형` | 필수 | — | 등록할 형태소 문자열 (최대 128바이트). 체언 등록 시 받침 `ㄴ/ㄹ` 축약(`는/JX`, `를/JKO`) 자동 연동 |
 | `품사` | 필수 | — | 세종 44품사 태그 (`NNG`, `NNP`, `VV`, `VA`, `MAG` 등) |
-| `가중치` | 선택 | `0.0` | 사전 점수 가산치(양수로 줄수록 해당 후보 우선 채택, 통상 `1.0 ~ 3.0` 권장) |
+| `가중치` | 선택 | `6.0` | 사전 점수 가산치(생략 시 `6.0`이 적용되어 일반 동형 분절보다 우선 채택되며, 가산치를 끄려면 `0.0` 지정) |
 | `불규칙클래스` | 선택 | `REG` | 용언(`VV`/`VA`) 활용 시 적용할 불규칙 유형 (아래 표 참조) |
 
 #### 지원 불규칙 클래스 (대소문자 구분 없음)
@@ -146,7 +146,7 @@ CPython 3.10+ Stable ABI(`abi3`) 네이티브 확장(`_bmo_py`, GIL 해제)을 �
 
 ## 4. Java / Kotlin SDK (Maven Central / `bindings/java`)
 
-Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.7`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.7`을 전이 의존성으로 가져옵니다.
+Java 11 이상(Java 11 / 17 / 21 / 25+ 및 Kotlin JVM 호환)에서 외부 의존성 없이 JNI 네이티브 엔진을 직접 호출합니다. `io.github.tiger3p:bmo-ko:0.1.8`은 4개 플랫폼(`macos-arm64`, `linux-x86_64`, `linux-arm64`, `windows-x86_64`) JNI 바이너리를 JAR 내부에 포함하고, `io.github.tiger3p:bmo-ko-models:0.1.7`을 전이 의존성으로 가져옵니다.
 
 ### `BmoAnalyzer`
 

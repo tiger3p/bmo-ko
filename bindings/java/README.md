@@ -7,7 +7,7 @@ Fast native Korean morphological analyzer ([BMO-ko](https://github.com/tiger3p/b
 ### Gradle (Kotlin DSL)
 ```kotlin
 dependencies {
-    implementation("io.github.tiger3p:bmo-ko:0.1.7")
+    implementation("io.github.tiger3p:bmo-ko:0.1.8")
 }
 ```
 
@@ -16,7 +16,7 @@ dependencies {
 <dependency>
   <groupId>io.github.tiger3p</groupId>
   <artifactId>bmo-ko</artifactId>
-  <version>0.1.7</version>
+  <version>0.1.8</version>
 </dependency>
 ```
 
