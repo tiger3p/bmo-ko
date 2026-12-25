@@ -62,7 +62,8 @@ Apple M1 단일 코어 네이티브 환경에서 14종 한국어 형태소 분�
 | **Node.js / TS** *(18+, Bun, Deno)* | `npm install bmo-ko` | [Node README](bindings/node/README.md) · [Orama](examples/ts_orama_example.mjs) · [MiniSearch](examples/ts_minisearch_example.mjs) |
 | **Java / Kotlin** *(11+)* | `io.github.tiger3p:bmo-ko:0.1.8` | [Java README](bindings/java/README.md) · [Lucene 어댑터](examples/LuceneBmoAnalyzer.java) |
 | **Rust** | `cargo add bmo-ko` | [Rust README](bindings/rust/README.md) · [Tantivy 어댑터](examples/tantivy_bmo.rs) |
-| **CLI / C / Zig** | [GitHub Releases](https://github.com/tiger3p/bmo-ko/releases) | [`include/bmo.h`](include/bmo.h) · [C 예제](examples/c_example.c) · [Zig 래퍼](bindings/zig/bmo_c.zig) |
+| **Zig** *(0.15+)* | `zig fetch --save git+https://github.com/tiger3p/bmo-ko` | [Zig README](bindings/zig/README.md) · [Zig 래퍼](bindings/zig/bmo_c.zig) |
+| **CLI / C** | [GitHub Releases](https://github.com/tiger3p/bmo-ko/releases) | [`include/bmo.h`](include/bmo.h) · [C 예제](examples/c_example.c) |
 
 검색엔진·RAG 통합 가이드는 [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md), 언어별 전체 API와 CLI 옵션은 [`docs/API.md`](docs/API.md)를 참고하세요.
 

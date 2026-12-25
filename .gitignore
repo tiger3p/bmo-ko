@@ -5,6 +5,9 @@ __pycache__/
 dist/
 !bindings/node/dist/
 build/
+.zig-cache/
+zig-out/
+zig-pkg/
 node_modules/
 target/
 .venv/

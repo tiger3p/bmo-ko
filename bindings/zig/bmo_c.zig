@@ -95,6 +95,7 @@ pub const OpaqueUserDict = opaque {};
 pub const OpaqueWorkspace = opaque {};
 
 extern fn bmo_abi_version() u32;
+extern fn bmo_simd_backend() [*:0]const u8;
 extern fn bmo_options_default() Options;
 extern fn bmo_pos_name(pos_id: u8, out_len: ?*usize) ?[*:0]const u8;
 extern fn bmo_analyzer_open_bytes(lex_ptr: [*]const u8, lex_len: usize, model_ptr: [*]const u8, model_len: usize, out: *?*OpaqueAnalyzer) i32;
@@ -188,10 +189,59 @@ pub const Analyzer = struct {
         var opt = bmo_options_default();
         opt.decompound_mode = @intFromEnum(mode);
         opt.typo_mode = typo_mode;
+        return self.analyzeWithOptions(ws, text, opt);
+    }
+
+    pub fn analyzeWithOptions(
+        self: *const Analyzer,
+        ws: *Workspace,
+        text: []const u8,
+        opt: Options,
+    ) Error![]const RawToken {
+        var local_opt = opt;
         var ptr: ?[*]const RawToken = null;
         var count: usize = 0;
         const tptr: [*]const u8 = if (text.len > 0) text.ptr else "";
-        try checkStatus(bmo_analyze(self.handle, ws.handle, tptr, text.len, &opt, &ptr, &count));
+        try checkStatus(bmo_analyze(self.handle, ws.handle, tptr, text.len, &local_opt, &ptr, &count));
         return if (ptr) |p| p[0..count] else &.{};
     }
 };
+
+pub const BundledError = Error || error{BundledModelsDisabled};
+
+/// Opens an `Analyzer` using the bundled `bmo-ko-models` weights fetched by Zig's package manager.
+/// Returns `error.BundledModelsDisabled` when built with `-Dbundle_models=false`.
+pub fn openBundled() BundledError!Analyzer {
+    const bundled = @import("bmo_bundled");
+    if (!bundled.enabled) return error.BundledModelsDisabled;
+    return Analyzer.initFromBytes(&bundled.lex_bytes, &bundled.model_bytes);
+}
+
+/// Returns default `Options` (`DecompoundMode.none`, `TypoFlag.none`).
+pub fn defaultOptions() Options {
+    return bmo_options_default();
+}
+
+/// Returns the active runtime SIMD backend name (e.g. `"arm64-sdot"`, `"x86_64-avx512vnni"`, `"x86_64-avx2"`).
+pub fn simdBackend() []const u8 {
+    return std.mem.span(bmo_simd_backend());
+}
+
+test "C-ABI struct layout and bundled inference smoke" {
+    try std.testing.expectEqual(@as(usize, 20), @sizeOf(Options));
+    try std.testing.expectEqual(@as(u32, abi_version), bmo_abi_version());
+    try std.testing.expect(simdBackend().len > 0);
+
+    var az = openBundled() catch |err| switch (err) {
+        error.BundledModelsDisabled => return,
+        else => return err,
+    };
+    defer az.deinit();
+    var ws = try Workspace.init();
+    defer ws.deinit();
+
+    const toks = try az.analyze(&ws, "하늘을 나는 새가 보인다", .none);
+    try std.testing.expect(toks.len >= 7);
+    try std.testing.expectEqualStrings("하늘", toks[0].form());
+    try std.testing.expectEqualStrings("NNG", toks[0].posName());
+}

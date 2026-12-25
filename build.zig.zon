@@ -1,0 +1,43 @@
+.{
+    .name = .bmo_ko,
+    .version = "0.1.8",
+    .fingerprint = 0xcafdfc73402ab205, // Changing this has security and trust implications.
+    .minimum_zig_version = "0.15.0",
+    .dependencies = .{
+        .bmo_macos_arm64 = .{
+            .url = "https://github.com/tiger3p/bmo-ko/releases/download/v0.1.8/bmo-ko-zig-v0.1.8-macos-arm64.tar.gz",
+            .hash = "N-V-__8AAPetBgBvmvfQNGhSWrYS1HTu4QMGq7v6dehBD0jW",
+            .lazy = true,
+        },
+        .bmo_linux_x86_64 = .{
+            .url = "https://github.com/tiger3p/bmo-ko/releases/download/v0.1.8/bmo-ko-zig-v0.1.8-linux-x86_64.tar.gz",
+            .hash = "N-V-__8AAK-YDwBIL09c4BdE0a0-TabUwFVmqZCSD31owJaV",
+            .lazy = true,
+        },
+        .bmo_linux_arm64 = .{
+            .url = "https://github.com/tiger3p/bmo-ko/releases/download/v0.1.8/bmo-ko-zig-v0.1.8-linux-arm64.tar.gz",
+            .hash = "N-V-__8AAK-4CQAbkS2MRvLuLNusKGDHJiRLIZ0ilALJ4pP9",
+            .lazy = true,
+        },
+        .bmo_windows_x86_64 = .{
+            .url = "https://github.com/tiger3p/bmo-ko/releases/download/v0.1.8/bmo-ko-zig-v0.1.8-windows-x86_64.tar.gz",
+            .hash = "N-V-__8AAGXcEAC0nygZFZ6HKebJq7v2BVV43BP2TdlkbSUx",
+            .lazy = true,
+        },
+        .bmo_models = .{
+            .url = "https://github.com/tiger3p/bmo-ko/releases/download/v0.1.7/bmo-ko-zig-v0.1.7-models.tar.gz",
+            .hash = "N-V-__8AAMN99QJi2Kwktt8WSbxyphxxtTOUrCf_6ajFfULC",
+            .lazy = true,
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "bindings/zig",
+        "include",
+        "LICENSE",
+        "NOTICE",
+        "THIRD_PARTY.md",
+        "README.md",
+    },
+}
